@@ -1,0 +1,1953 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Công cụ Tính nhanh Cấu hình & Báo giá NLMT (Growatt & FoxESS)</title>
+  <!-- Tailwind CSS CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Chart.js CDN -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <!-- Google Font: Inter -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'sans-serif'],
+          },
+          colors: {
+            brand: {
+              navy: '#0B2545',
+              blue: '#134074',
+              sky: '#1D63B8',
+              green: '#16A34A',
+              emerald: '#10B981',
+              light: '#F4F7FB',
+            }
+          }
+        }
+      }
+    };
+  </script>
+  <style>
+    body {
+      font-family: 'Inter', sans-serif;
+      background-color: #F4F7FB;
+      color: #0F172A;
+    }
+    /* Custom scrollbar for horizontal tab bar on mobile */
+    .no-scrollbar::-webkit-scrollbar {
+      display: none;
+    }
+    .no-scrollbar {
+      -ms-overflow-style: none;
+      scrollbar-width: none;
+    }
+    input[type="number"]::-webkit-inner-spin-button,
+    input[type="number"]::-webkit-outer-spin-button {
+      opacity: 1;
+    }
+    .formula-box {
+      background: linear-gradient(135deg, #F8FAFC 0%, #EFF6FF 100%);
+      border-left: 3px solid #1D63B8;
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col">
+
+  <!-- Toast Notification (Thay thế hoàn toàn alert()) -->
+  <div id="toast-container" class="fixed bottom-4 right-4 z-50 flex flex-col gap-2 pointer-events-none max-w-sm w-full px-4 sm:px-0"></div>
+
+  <!-- Top Header -->
+  <header class="bg-gradient-to-r from-[#0B2545] via-[#134074] to-[#0F3D5E] text-white shadow-lg sticky top-0 z-40">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-3.5">
+      <div class="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-3">
+        <!-- Brand & Title -->
+        <div class="flex items-center gap-3">
+          <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-emerald-400 to-green-600 flex items-center justify-center shadow-md shrink-0">
+            <svg class="w-6 h-6 text-white" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M12 3v2.25m6.364.386l-1.591 1.591M21 12h-2.25m-.386 6.364l-1.591-1.591M12 18.75V21m-4.773-4.227l-1.591 1.591M5.25 12H3m4.227-4.773L5.636 5.636M15.75 12a3.75 3.75 0 11-7.5 0 3.75 3.75 0 017.5 0z" />
+            </svg>
+          </div>
+          <div>
+            <div class="flex items-center gap-2 flex-wrap">
+              <h1 class="text-base sm:text-lg font-extrabold tracking-tight leading-tight">
+                Tính nhanh Cấu hình & Báo giá NLMT
+              </h1>
+              <span class="text-[11px] font-semibold uppercase tracking-wider px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-400/30">
+                Growatt & FoxESS
+              </span>
+            </div>
+            <p class="text-xs text-slate-300 mt-0.5">
+              Chuẩn hóa công thức thiết kế hệ thống Solar & Lưu trữ • Đồng bộ thời gian thực
+            </p>
+          </div>
+        </div>
+
+        <!-- Global Actions -->
+        <div class="flex flex-wrap items-center gap-2">
+          <button type="button" id="btn-load-example"
+            class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs sm:text-sm font-semibold bg-white/10 hover:bg-white/20 text-white border border-white/15 transition cursor-pointer">
+            <svg class="w-4 h-4 text-amber-300" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M12 6.042A8.967 8.967 0 006 3.75c-1.052 0-2.062.18-3 .512v14.25A8.987 8.987 0 016 18c2.305 0 4.408.867 6 2.292m0-14.25a8.966 8.966 0 016-2.292c1.052 0 2.062.18 3 .512v14.25A8.987 8.987 0 0018 18a8.967 8.967 0 00-6 2.292m0-14.25v14.25" />
+            </svg>
+            <span>Nạp ví dụ chuẩn tài liệu</span>
+          </button>
+
+          <button type="button" id="btn-reset-all"
+            class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs sm:text-sm font-semibold bg-slate-800/70 hover:bg-slate-800 text-slate-200 border border-white/10 transition cursor-pointer">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M16.023 9.348h4.992v-.001M2.985 19.644v-4.992m0 0h4.992m-4.993 0l3.181 3.183a8.25 8.25 0 0013.803-3.7M4.031 9.865a8.25 8.25 0 0113.803-3.7l3.181 3.182m0-4.991v4.99" />
+            </svg>
+            <span>Đặt lại</span>
+          </button>
+
+          <button type="button" id="btn-copy-zalo"
+            class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs sm:text-sm font-bold bg-gradient-to-r from-emerald-500 to-green-600 hover:from-emerald-400 hover:to-green-500 text-white shadow-md transition cursor-pointer">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M8 5H6a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2v-1M8 5a2 2 0 002 2h2a2 2 0 002-2M8 5a2 2 0 012-2h2a2 2 0 012 2m0 0h2a2 2 0 012 2v3m2 4H10m0 0l3-3m-3 3l3 3" />
+            </svg>
+            <span>Copy tóm tắt gửi Zalo</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Mode Switcher & Module Tabs -->
+      <div class="mt-3 pt-3 border-t border-white/10 flex flex-col md:flex-row md:items-center justify-between gap-2.5">
+        <!-- View Mode Toggle -->
+        <div class="inline-flex p-1 rounded-xl bg-slate-900/60 border border-white/10 self-start">
+          <button type="button" data-view-mode="all"
+            class="view-mode-btn px-3 py-1.5 rounded-lg text-xs font-bold transition cursor-pointer bg-emerald-500 text-white shadow">
+            Tính Nhanh Toàn Bộ (1 Màn Hình)
+          </button>
+          <button type="button" data-view-mode="tabs"
+            class="view-mode-btn px-3 py-1.5 rounded-lg text-xs font-semibold transition cursor-pointer text-slate-300 hover:text-white">
+            Chế Độ Từng Bước (Tab)
+          </button>
+        </div>
+
+        <!-- Module Navigation Pills -->
+        <nav id="module-nav" class="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-0.5">
+          <button type="button" data-target="mod-1" class="mod-nav-btn shrink-0 px-2.5 py-1.5 rounded-lg text-xs font-semibold bg-white/15 text-white border border-white/20 transition cursor-pointer">
+            1. Điện tiêu thụ
+          </button>
+          <button type="button" data-target="mod-2" class="mod-nav-btn shrink-0 px-2.5 py-1.5 rounded-lg text-xs font-semibold bg-white/5 hover:bg-white/15 text-slate-200 border border-white/10 transition cursor-pointer">
+            2. Inverter
+          </button>
+          <button type="button" data-target="mod-3" class="mod-nav-btn shrink-0 px-2.5 py-1.5 rounded-lg text-xs font-semibold bg-white/5 hover:bg-white/15 text-slate-200 border border-white/10 transition cursor-pointer">
+            3. Giàn Pin & String
+          </button>
+          <button type="button" data-target="mod-4" class="mod-nav-btn shrink-0 px-2.5 py-1.5 rounded-lg text-xs font-semibold bg-white/5 hover:bg-white/15 text-slate-200 border border-white/10 transition cursor-pointer">
+            4. Pin Lưu Trữ
+          </button>
+          <button type="button" data-target="mod-5" class="mod-nav-btn shrink-0 px-2.5 py-1.5 rounded-lg text-xs font-semibold bg-white/5 hover:bg-white/15 text-slate-200 border border-white/10 transition cursor-pointer">
+            5. Sản Lượng & Biểu Đồ
+          </button>
+          <button type="button" data-target="mod-6" class="mod-nav-btn shrink-0 px-2.5 py-1.5 rounded-lg text-xs font-semibold bg-white/5 hover:bg-white/15 text-slate-200 border border-white/10 transition cursor-pointer">
+            6. Bảo Vệ & Vật Tư
+          </button>
+        </nav>
+      </div>
+    </div>
+  </header>
+
+  <!-- Live Sticky KPI Summary Strip -->
+  <section class="bg-white border-b border-slate-200 shadow-sm">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-3">
+      <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2.5">
+        <div class="p-2.5 rounded-xl bg-slate-50 border border-slate-200/80">
+          <div class="text-[11px] font-medium text-slate-500">Tiêu thụ ngày (A_ngày)</div>
+          <div id="kpi-daily-kwh" class="text-sm sm:text-base font-extrabold text-slate-900 mt-0.5">43.33 kWh</div>
+          <div id="kpi-day-night" class="text-[11px] text-slate-500">Ngày 30.3 | Đêm 13.0</div>
+        </div>
+        <div class="p-2.5 rounded-xl bg-blue-50/70 border border-blue-200/80">
+          <div class="text-[11px] font-medium text-blue-700">Công suất Inverter</div>
+          <div id="kpi-inv-kw" class="text-sm sm:text-base font-extrabold text-blue-950 mt-0.5">10 kW</div>
+          <div id="kpi-inv-type" class="text-[11px] text-blue-700">Hybrid • Tính toán 10.83 kW</div>
+        </div>
+        <div class="p-2.5 rounded-xl bg-emerald-50/70 border border-emerald-200/80">
+          <div class="text-[11px] font-medium text-emerald-700">Giàn Pin Mặt Trời</div>
+          <div id="kpi-pv-kwp" class="text-sm sm:text-base font-extrabold text-emerald-950 mt-0.5">11.16 kWp</div>
+          <div id="kpi-pv-detail" class="text-[11px] text-emerald-700">18 tấm 620W • ~48.6 m²</div>
+        </div>
+        <div class="p-2.5 rounded-xl bg-indigo-50/70 border border-indigo-200/80">
+          <div class="text-[11px] font-medium text-indigo-700">Pin Lưu Trữ (Battery)</div>
+          <div id="kpi-bat-kwh" class="text-sm sm:text-base font-extrabold text-indigo-950 mt-0.5">14.44 kWh</div>
+          <div id="kpi-bat-detail" class="text-[11px] text-indigo-700">DoD 90% • Xả max 10.24 kW</div>
+        </div>
+        <div class="p-2.5 rounded-xl bg-amber-50/70 border border-amber-200/80">
+          <div class="text-[11px] font-medium text-amber-800">Sản lượng dự kiến</div>
+          <div id="kpi-gen-kwh" class="text-sm sm:text-base font-extrabold text-amber-950 mt-0.5">40.18 kWh/ngày</div>
+          <div id="kpi-gen-month" class="text-[11px] text-amber-800">~1,205 kWh/tháng</div>
+        </div>
+        <div class="p-2.5 rounded-xl bg-slate-50 border border-slate-200/80">
+          <div class="text-[11px] font-medium text-slate-500">CB AC & Lấp đầy máng</div>
+          <div id="kpi-prot" class="text-sm sm:text-base font-extrabold text-slate-900 mt-0.5">CB 63A • 25.0%</div>
+          <div id="kpi-prot-status" class="text-[11px] text-emerald-600 font-semibold">Đạt chuẩn an toàn</div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Main Workspace -->
+  <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 space-y-6">
+
+    <!-- Customer / Project Meta Quick Bar (Phục vụ xuất Zalo) -->
+    <div class="bg-white rounded-2xl border border-slate-200/90 shadow-sm p-4">
+      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+        <div>
+          <label class="block text-xs font-semibold text-slate-600 mb-1">Tên khách hàng / Dự án (tùy chọn)</label>
+          <input type="text" id="meta-customer" placeholder="VD: Anh Hùng - Biệt thự Gò Vấp"
+            class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500" />
+        </div>
+        <div>
+          <label class="block text-xs font-semibold text-slate-600 mb-1">Thương hiệu ưu tiên tư vấn</label>
+          <select id="meta-brand"
+            class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-blue-500">
+            <option value="Growatt">Growatt (Phân phối chính hãng)</option>
+            <option value="FoxESS">FoxESS (Phân phối chính hãng)</option>
+            <option value="Growatt / FoxESS">So sánh cả Growatt & FoxESS</option>
+          </select>
+        </div>
+        <div>
+          <label class="block text-xs font-semibold text-slate-600 mb-1">Hệ điện lưới hiện hữu</label>
+          <select id="meta-phase"
+            class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-blue-500">
+            <option value="1 pha (220V)">1 pha (220V)</option>
+            <option value="3 pha (380V)">3 pha (380V)</option>
+          </select>
+        </div>
+        <div class="flex items-end">
+          <div class="w-full p-2.5 rounded-xl bg-emerald-50 border border-emerald-200 flex items-center justify-between">
+            <div>
+              <div class="text-[11px] font-semibold text-emerald-800">Tự động đồng bộ liên bước</div>
+              <div class="text-[11px] text-emerald-700">Bước 1 → 2 → 3 → 4 → 5</div>
+            </div>
+            <label class="relative inline-flex items-center cursor-pointer">
+              <input type="checkbox" id="auto-sync-toggle" checked class="sr-only peer" />
+              <div class="w-10 h-5 bg-slate-300 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-slate-300 after:border after:rounded-full after:h-4 after:w-4 after:transition-all peer-checked:bg-emerald-600"></div>
+            </label>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- =================================================================== -->
+    <!-- MODULE 1: TÍNH ĐIỆN NĂNG TIÊU THỤ TRONG NGÀY                        -->
+    <!-- =================================================================== -->
+    <section id="mod-1" class="module-card bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+      <div class="px-5 py-4 bg-gradient-to-r from-slate-900 to-[#134074] text-white flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+        <div class="flex items-center gap-2.5">
+          <span class="w-7 h-7 rounded-lg bg-emerald-500 text-white font-extrabold text-sm flex items-center justify-center">1</span>
+          <div>
+            <h2 class="text-base font-bold">Tính Điện Năng Tiêu Thụ Trong Ngày (A_ngày)</h2>
+            <p class="text-xs text-slate-300">Xác định phụ tải nền từ hóa đơn EVN (Cách 1) hoặc bảng kê thiết bị chi tiết (Cách 2)</p>
+          </div>
+        </div>
+        <!-- Sub-method selector -->
+        <div class="inline-flex p-1 rounded-xl bg-white/10 border border-white/15 self-start sm:self-auto">
+          <button type="button" data-m1-tab="bill" class="m1-tab-btn px-3 py-1 rounded-lg text-xs font-bold bg-white text-slate-900 shadow cursor-pointer">
+            Cách 1: Theo Hóa Đơn Điện
+          </button>
+          <button type="button" data-m1-tab="loads" class="m1-tab-btn px-3 py-1 rounded-lg text-xs font-semibold text-slate-200 hover:text-white cursor-pointer">
+            Cách 2: Bảng Kê Thiết Bị
+          </button>
+        </div>
+      </div>
+
+      <div class="p-5">
+        <!-- Cách 1: Từ hóa đơn điện -->
+        <div id="m1-panel-bill" class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+          <div class="lg:col-span-7 space-y-4">
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <div>
+                <label class="block text-xs font-bold text-slate-700 mb-1">
+                  Tổng điện năng kỳ hóa đơn A_tháng (kWh)
+                </label>
+                <input type="number" id="m1-a-thang" value="1300" min="0" step="10"
+                  class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm font-semibold focus:outline-none focus:ring-2 focus:ring-blue-500" />
+                <div class="flex gap-1.5 mt-1.5">
+                  <button type="button" class="preset-bill text-[11px] px-2 py-0.5 rounded bg-slate-100 hover:bg-slate-200 text-slate-700 font-medium cursor-pointer" data-kwh="1300">1,300 kWh (Mẫu)</button>
+                  <button type="button" class="preset-bill text-[11px] px-2 py-0.5 rounded bg-slate-100 hover:bg-slate-200 text-slate-700 font-medium cursor-pointer" data-kwh="1718">1,718 kWh (Bill OA)</button>
+                  <button type="button" class="preset-bill text-[11px] px-2 py-0.5 rounded bg-slate-100 hover:bg-slate-200 text-slate-700 font-medium cursor-pointer" data-kwh="3000">3,000 kWh</button>
+                </div>
+              </div>
+
+              <div>
+                <div class="flex justify-between items-center mb-1">
+                  <label class="text-xs font-bold text-slate-700">Số ngày chu kỳ hóa đơn (n)</label>
+                  <span id="m1-n-badge" class="text-xs font-bold text-blue-700 bg-blue-50 px-2 py-0.5 rounded">30 ngày</span>
+                </div>
+                <input type="range" id="m1-n-slider" min="28" max="31" value="30" step="1"
+                  class="w-full accent-blue-600 cursor-pointer mt-2" />
+                <div class="flex justify-between text-[11px] text-slate-500 mt-1">
+                  <span>28 ngày</span>
+                  <span>29 ngày</span>
+                  <span>30 ngày</span>
+                  <span>31 ngày</span>
+                </div>
+              </div>
+            </div>
+
+            <!-- Tỷ lệ dùng ngày / đêm -->
+            <div class="p-4 rounded-xl bg-slate-50 border border-slate-200">
+              <div class="flex flex-wrap justify-between items-center gap-2 mb-2">
+                <label class="text-xs font-bold text-slate-700">Tỷ lệ sử dụng điện Ban ngày / Ban đêm</label>
+                <div class="flex items-center gap-2 text-xs font-bold">
+                  <span class="px-2.5 py-1 rounded-lg bg-amber-100 text-amber-800">Ban ngày: <span id="m1-day-pct-label">70</span>%</span>
+                  <span class="px-2.5 py-1 rounded-lg bg-indigo-100 text-indigo-800">Ban đêm: <span id="m1-night-pct-label">30</span>%</span>
+                </div>
+              </div>
+              <input type="range" id="m1-day-pct" min="0" max="100" value="70" step="5"
+                class="w-full accent-emerald-600 cursor-pointer" />
+              <div class="flex flex-wrap gap-1.5 mt-2">
+                <button type="button" class="preset-ratio text-[11px] px-2.5 py-1 rounded-lg bg-white border border-slate-200 hover:border-blue-400 text-slate-700 font-medium cursor-pointer" data-day="70">Hộ kinh doanh / Gia đình ngày (70% / 30%)</button>
+                <button type="button" class="preset-ratio text-[11px] px-2.5 py-1 rounded-lg bg-white border border-slate-200 hover:border-blue-400 text-slate-700 font-medium cursor-pointer" data-day="50">Cân bằng (50% / 50%)</button>
+                <button type="button" class="preset-ratio text-[11px] px-2.5 py-1 rounded-lg bg-white border border-slate-200 hover:border-blue-400 text-slate-700 font-medium cursor-pointer" data-day="35">Đi làm cả ngày, dùng tối nhiều (35% / 65%)</button>
+              </div>
+            </div>
+          </div>
+
+          <!-- Output Cách 1 -->
+          <div class="lg:col-span-5 flex flex-col justify-between space-y-3">
+            <div class="grid grid-cols-3 gap-2.5">
+              <div class="p-3 rounded-xl bg-blue-50 border border-blue-200 text-center">
+                <div class="text-[11px] font-semibold text-blue-700">Tổng A_ngày</div>
+                <div id="m1-res-total" class="text-lg sm:text-xl font-extrabold text-blue-950 mt-1">43.33</div>
+                <div class="text-[11px] text-blue-700">kWh / ngày</div>
+              </div>
+              <div class="p-3 rounded-xl bg-amber-50 border border-amber-200 text-center">
+                <div class="text-[11px] font-semibold text-amber-800">Điện Ban Ngày</div>
+                <div id="m1-res-day" class="text-lg sm:text-xl font-extrabold text-amber-950 mt-1">30.33</div>
+                <div class="text-[11px] text-amber-800">kWh</div>
+              </div>
+              <div class="p-3 rounded-xl bg-indigo-50 border border-indigo-200 text-center">
+                <div class="text-[11px] font-semibold text-indigo-700">Điện Ban Đêm</div>
+                <div id="m1-res-night" class="text-lg sm:text-xl font-extrabold text-indigo-950 mt-1">13.00</div>
+                <div class="text-[11px] text-indigo-700">kWh</div>
+              </div>
+            </div>
+
+            <div class="formula-box p-3.5 rounded-xl text-xs text-slate-700 space-y-1.5">
+              <div class="font-bold text-slate-900">Công thức & Diễn giải thay số:</div>
+              <div class="font-mono text-[11px] sm:text-xs text-blue-900">
+                A_ngày = A_tháng / n = <span id="m1-f-total">1300 / 30 = 43.33 kWh/ngày</span>
+              </div>
+              <div class="font-mono text-[11px] sm:text-xs text-slate-700">
+                A_ban_ngày = <span id="m1-f-day">43.33 × 70% = 30.33 kWh</span>
+              </div>
+              <div class="font-mono text-[11px] sm:text-xs text-slate-700">
+                A_ban_đêm = <span id="m1-f-night">43.33 × 30% = 13.00 kWh</span>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Cách 2: Liệt kê phụ tải chi tiết -->
+        <div id="m1-panel-loads" class="hidden space-y-4">
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+            <p class="text-xs text-slate-600">
+              Dành cho khách hàng đang xây nhà hoặc cần bóc tách tải chi tiết ban ngày và ban đêm (đã nạp sẵn 7 nhóm tải mẫu theo tài liệu Growatt).
+            </p>
+            <div class="flex flex-wrap gap-2">
+              <button type="button" id="btn-add-load-row"
+                class="px-3 py-1.5 rounded-xl text-xs font-bold bg-blue-600 hover:bg-blue-700 text-white transition cursor-pointer">
+                + Thêm thiết bị
+              </button>
+              <button type="button" id="btn-push-loads-to-system"
+                class="px-3 py-1.5 rounded-xl text-xs font-bold bg-emerald-600 hover:bg-emerald-700 text-white shadow transition cursor-pointer">
+                Đẩy kết quả sang bước chọn Inverter & Pin →
+              </button>
+            </div>
+          </div>
+
+          <div class="overflow-x-auto border border-slate-200 rounded-xl">
+            <table class="w-full text-left border-collapse min-w-[760px]">
+              <thead>
+                <tr class="bg-slate-100 text-slate-700 text-[11px] uppercase tracking-wider border-b border-slate-200">
+                  <th class="py-2.5 px-3 font-bold">Tên thiết bị</th>
+                  <th class="py-2.5 px-2 font-bold text-right">CS 1 TB (W)</th>
+                  <th class="py-2.5 px-2 font-bold text-center bg-amber-50/80">SL Ngày</th>
+                  <th class="py-2.5 px-2 font-bold text-center bg-amber-50/80">Giờ Ngày</th>
+                  <th class="py-2.5 px-2 font-bold text-right bg-amber-50/80">Điện Ngày (Wh)</th>
+                  <th class="py-2.5 px-2 font-bold text-center bg-indigo-50/80">SL Đêm</th>
+                  <th class="py-2.5 px-2 font-bold text-center bg-indigo-50/80">Giờ Đêm</th>
+                  <th class="py-2.5 px-2 font-bold text-right bg-indigo-50/80">Điện Đêm (Wh)</th>
+                  <th class="py-2.5 px-2 font-bold text-center">Xóa</th>
+                </tr>
+              </thead>
+              <tbody id="loads-table-body" class="divide-y divide-slate-200 text-xs">
+                <!-- Dynamic rows injected by JS -->
+              </tbody>
+              <tfoot>
+                <tr class="bg-slate-900 text-white font-bold text-xs">
+                  <td colspan="4" class="py-2.5 px-3">TỔNG CỘNG PHỤ TẢI TRONG NGÀY</td>
+                  <td class="py-2.5 px-2 text-right text-amber-300"><span id="loads-total-day-wh">8,815</span> Wh (<span id="loads-total-day-kwh">8.82</span> kWh)</td>
+                  <td colspan="2" class="py-2.5 px-2 text-right text-slate-300">Tỷ lệ: <span id="loads-ratio-text">36% Ngày / 64% Đêm</span></td>
+                  <td class="py-2.5 px-2 text-right text-indigo-300"><span id="loads-total-night-wh">15,810</span> Wh (<span id="loads-total-night-kwh">15.81</span> kWh)</td>
+                  <td class="py-2.5 px-2 text-center text-emerald-300"><span id="loads-grand-kwh">24.63</span> kWh</td>
+                </tr>
+              </tfoot>
+            </table>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- =================================================================== -->
+    <!-- MODULE 2: TÍNH CÔNG SUẤT INVERTER                                   -->
+    <!-- =================================================================== -->
+    <section id="mod-2" class="module-card bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+      <div class="px-5 py-4 bg-gradient-to-r from-slate-900 to-[#134074] text-white flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+        <div class="flex items-center gap-2.5">
+          <span class="w-7 h-7 rounded-lg bg-emerald-500 text-white font-extrabold text-sm flex items-center justify-center">2</span>
+          <div>
+            <h2 class="text-base font-bold">Tính Công Suất Inverter (Hòa Lưới / Hybrid)</h2>
+            <p class="text-xs text-slate-300">Định cỡ công suất ngõ ra AC và kiểm tra điều kiện tải đỉnh Backup</p>
+          </div>
+        </div>
+        <div class="inline-flex p-1 rounded-xl bg-white/10 border border-white/15 self-start sm:self-auto">
+          <button type="button" data-sys-type="hybrid" class="sys-type-btn px-3 py-1 rounded-lg text-xs font-bold bg-emerald-500 text-white shadow cursor-pointer">
+            Hệ Hybrid (Có lưu trữ)
+          </button>
+          <button type="button" data-sys-type="ongrid" class="sys-type-btn px-3 py-1 rounded-lg text-xs font-semibold text-slate-200 hover:text-white cursor-pointer">
+            Hệ Hòa Lưới (On-grid)
+          </button>
+        </div>
+      </div>
+
+      <div class="p-5 grid grid-cols-1 lg:grid-cols-12 gap-6">
+        <div class="lg:col-span-7 space-y-4">
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+            <div>
+              <label class="block text-xs font-bold text-slate-700 mb-1">
+                Điện năng tiêu thụ xét tính (kWh/ngày)
+              </label>
+              <input type="number" id="m2-energy-kwh" value="43.33" min="0" step="0.1"
+                class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm font-semibold focus:outline-none focus:ring-2 focus:ring-blue-500" />
+              <p id="m2-energy-hint" class="text-[11px] text-slate-500 mt-1">Hybrid: dùng tổng A_ngày (43.33 kWh)</p>
+            </div>
+
+            <div>
+              <label class="block text-xs font-bold text-slate-700 mb-1">
+                Số giờ nắng trung bình (giờ/ngày)
+              </label>
+              <input type="number" id="m2-sun-hours" value="4" min="1" max="8" step="0.1"
+                class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm font-semibold focus:outline-none focus:ring-2 focus:ring-blue-500" />
+              <div class="flex gap-1 mt-1">
+                <button type="button" class="preset-sun-m2 text-[11px] px-2 py-0.5 rounded bg-slate-100 hover:bg-slate-200 text-slate-700 cursor-pointer" data-h="3.5">3.5h</button>
+                <button type="button" class="preset-sun-m2 text-[11px] px-2 py-0.5 rounded bg-blue-100 text-blue-800 font-semibold cursor-pointer" data-h="4">4.0h (Chuẩn)</button>
+                <button type="button" class="preset-sun-m2 text-[11px] px-2 py-0.5 rounded bg-slate-100 hover:bg-slate-200 text-slate-700 cursor-pointer" data-h="4.5">4.5h</button>
+              </div>
+            </div>
+
+            <div id="m2-backup-wrap">
+              <label class="block text-xs font-bold text-slate-700 mb-1">
+                Tải đỉnh cần Backup (kW)
+              </label>
+              <input type="number" id="m2-backup-kw" value="6" min="0" step="0.5"
+                class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm font-semibold focus:outline-none focus:ring-2 focus:ring-blue-500" />
+              <p class="text-[11px] text-slate-500 mt-1">Yêu cầu: P_inv ≥ Tải đỉnh backup</p>
+            </div>
+          </div>
+
+          <!-- Quick Standard Inverter Selector -->
+          <div class="p-3.5 rounded-xl bg-slate-50 border border-slate-200">
+            <div class="flex flex-wrap items-center justify-between gap-2 mb-2">
+              <span class="text-xs font-bold text-slate-700">Chọn nhanh mức công suất Inverter tiêu chuẩn (đồng bộ sang Bước 3):</span>
+              <span class="text-[11px] font-semibold text-emerald-700">Gợi ý: <strong id="m2-suggested-badge">10 kW</strong></span>
+            </div>
+            <div id="standard-inv-buttons" class="flex flex-wrap gap-1.5">
+              <!-- Standard kW pills rendered by JS -->
+            </div>
+          </div>
+        </div>
+
+        <div class="lg:col-span-5 flex flex-col justify-between space-y-3">
+          <div class="grid grid-cols-2 gap-3">
+            <div class="p-3.5 rounded-xl bg-blue-50 border border-blue-200">
+              <div class="text-[11px] font-semibold text-blue-700">Công suất tính toán lý thuyết</div>
+              <div id="m2-res-calc-kw" class="text-xl font-extrabold text-blue-950 mt-1">10.83 kW</div>
+              <div class="text-[11px] text-blue-700 mt-0.5">Theo giờ nắng trung bình</div>
+            </div>
+            <div class="p-3.5 rounded-xl bg-emerald-50 border border-emerald-200">
+              <div class="text-[11px] font-semibold text-emerald-700">Công suất Inverter đề xuất</div>
+              <div id="m2-res-rec-kw" class="text-xl font-extrabold text-emerald-950 mt-1">10 kW</div>
+              <div id="m2-backup-check" class="text-[11px] font-semibold text-emerald-700 mt-0.5">Đạt điều kiện Backup (10 ≥ 6 kW)</div>
+            </div>
+          </div>
+
+          <div class="formula-box p-3.5 rounded-xl text-xs text-slate-700 space-y-1.5">
+            <div class="font-bold text-slate-900">Công thức & Diễn giải thay số:</div>
+            <div class="font-mono text-[11px] sm:text-xs text-blue-900">
+              P_inverter ≈ Điện năng tiêu thụ / Số giờ nắng = <span id="m2-f-calc">43.33 / 4 = 10.83 kW</span>
+            </div>
+            <div id="m2-f-note" class="text-[11px] text-slate-600">
+              • Dải giờ nắng trung bình: 3 – 4.5h (thường chọn 4h). Với hệ 3 pha hòa lưới bám tải, cần kiểm tra độ cân bằng pha giữa các tải.
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- =================================================================== -->
+    <!-- MODULE 3: CÔNG SUẤT GIÀN PIN, DIỆN TÍCH MÁI & CẤU HÌNH CHUỖI       -->
+    <!-- =================================================================== -->
+    <section id="mod-3" class="module-card bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+      <div class="px-5 py-4 bg-gradient-to-r from-slate-900 to-[#134074] text-white flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+        <div class="flex items-center gap-2.5">
+          <span class="w-7 h-7 rounded-lg bg-emerald-500 text-white font-extrabold text-sm flex items-center justify-center">3</span>
+          <div>
+            <h2 class="text-base font-bold">Tính Công Suất Giàn Pin, Diện Tích Mái & Cấu Hình Chuỗi (String)</h2>
+            <p class="text-xs text-slate-300">Tính số lượng tấm pin theo hệ số DC/AC, diện tích lắp đặt và kiểm tra giới hạn điện áp MPPT</p>
+          </div>
+        </div>
+        <span id="m3-string-badge" class="px-3 py-1 rounded-full text-xs font-bold bg-emerald-500/20 text-emerald-200 border border-emerald-400/30 self-start sm:self-auto">
+          An toàn điện áp chuỗi
+        </span>
+      </div>
+
+      <div class="p-5 space-y-5">
+        <!-- Input Grid -->
+        <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3.5">
+          <div>
+            <label class="block text-xs font-bold text-slate-700 mb-1">Công suất Inverter (kW)</label>
+            <input type="number" id="m3-inv-kw" value="10" min="0.5" step="0.5"
+              class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm font-semibold focus:outline-none focus:ring-2 focus:ring-blue-500" />
+          </div>
+
+          <div>
+            <div class="flex justify-between items-center mb-1">
+              <label class="text-xs font-bold text-slate-700">Hệ số DC/AC (A)</label>
+              <span id="m3-dcac-val" class="text-xs font-bold text-blue-700">1.10</span>
+            </div>
+            <input type="range" id="m3-dcac" min="1.0" max="1.5" step="0.05" value="1.1"
+              class="w-full accent-blue-600 cursor-pointer mt-2" />
+            <div class="flex justify-between text-[10px] text-slate-500">
+              <span>1.0</span><span>1.1 (Chuẩn)</span><span>1.5</span>
+            </div>
+          </div>
+
+          <div>
+            <label class="block text-xs font-bold text-slate-700 mb-1">Công suất 1 tấm pin P_max (Wp)</label>
+            <input type="number" id="m3-panel-wp" value="620" min="100" step="5"
+              class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm font-semibold focus:outline-none focus:ring-2 focus:ring-blue-500" />
+          </div>
+
+          <div>
+            <label class="block text-xs font-bold text-slate-700 mb-1">Kích thước tấm: Dài (mm)</label>
+            <input type="number" id="m3-panel-l" value="2382" min="500" step="1"
+              class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm font-semibold focus:outline-none focus:ring-2 focus:ring-blue-500" />
+          </div>
+
+          <div>
+            <label class="block text-xs font-bold text-slate-700 mb-1">Kích thước tấm: Rộng (mm)</label>
+            <input type="number" id="m3-panel-w" value="1134" min="500" step="1"
+              class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm font-semibold focus:outline-none focus:ring-2 focus:ring-blue-500" />
+          </div>
+
+          <div>
+            <label class="block text-xs font-bold text-slate-700 mb-1">Điện áp hở mạch V_oc (V)</label>
+            <input type="number" id="m3-voc" value="48.5" min="10" step="0.01"
+              class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm font-semibold focus:outline-none focus:ring-2 focus:ring-blue-500" />
+          </div>
+
+          <div>
+            <label class="block text-xs font-bold text-slate-700 mb-1">Điện áp làm việc V_mp (V)</label>
+            <input type="number" id="m3-vmp" value="40.21" min="10" step="0.01"
+              class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm font-semibold focus:outline-none focus:ring-2 focus:ring-blue-500" />
+          </div>
+
+          <div>
+            <label class="block text-xs font-bold text-slate-700 mb-1">Dòng làm việc I_mp (A)</label>
+            <input type="number" id="m3-imp" value="15.42" min="1" step="0.01"
+              class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm font-semibold focus:outline-none focus:ring-2 focus:ring-blue-500" />
+          </div>
+
+          <div>
+            <label class="block text-xs font-bold text-slate-700 mb-1">Điện áp DC max Inverter V_max (V)</label>
+            <select id="m3-inv-vmax"
+              class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm font-semibold bg-white focus:outline-none focus:ring-2 focus:ring-blue-500">
+              <option value="550">550 V (Hybrid 1P dòng SPM)</option>
+              <option value="600" selected>600 V (Inverter 1 pha phổ biến)</option>
+              <option value="1000">1000 V (Inverter 3 pha)</option>
+              <option value="1100">1100 V (Inverter 3 pha C&I)</option>
+            </select>
+          </div>
+
+          <div>
+            <label class="block text-xs font-bold text-slate-700 mb-1">Số lượng MPPT của Inverter</label>
+            <input type="number" id="m3-mppt-count" value="2" min="1" max="12" step="1"
+              class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm font-semibold focus:outline-none focus:ring-2 focus:ring-blue-500" />
+          </div>
+        </div>
+
+        <!-- Quick Panel Preset Bar -->
+        <div class="flex flex-wrap items-center gap-1.5 text-xs">
+          <span class="font-semibold text-slate-600 mr-1">Nạp nhanh thông số tấm pin:</span>
+          <button type="button" class="preset-panel px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-blue-100 hover:text-blue-800 font-medium cursor-pointer"
+            data-wp="620" data-l="2382" data-w="1134" data-voc="48.50" data-vmp="40.21" data-imp="15.42">JA Solar 620W (Mẫu)</button>
+          <button type="button" class="preset-panel px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-blue-100 hover:text-blue-800 font-medium cursor-pointer"
+            data-wp="610" data-l="2382" data-w="1134" data-voc="48.10" data-vmp="39.77" data-imp="15.34">JA Solar 610W</button>
+          <button type="button" class="preset-panel px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-blue-100 hover:text-blue-800 font-medium cursor-pointer"
+            data-wp="595" data-l="2382" data-w="1134" data-voc="47.50" data-vmp="39.27" data-imp="15.15">JA Solar 595W</button>
+          <button type="button" class="preset-panel px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-blue-100 hover:text-blue-800 font-medium cursor-pointer"
+            data-wp="580" data-l="2278" data-w="1134" data-voc="51.20" data-vmp="42.80" data-imp="13.55">Pin N-Type 580W</button>
+        </div>
+
+        <!-- Output Cards & String Configurator -->
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-5">
+          <div class="lg:col-span-7 grid grid-cols-2 sm:grid-cols-4 gap-3">
+            <div class="p-3 rounded-xl bg-slate-50 border border-slate-200">
+              <div class="text-[11px] font-semibold text-slate-500">PV yêu cầu (P_inv × A)</div>
+              <div id="m3-res-req-kwp" class="text-lg font-extrabold text-slate-900 mt-1">11.00 kWp</div>
+              <div class="text-[11px] text-slate-500">Tỷ lệ DC/AC <span id="m3-res-dcac-target">1.10</span></div>
+            </div>
+            <div class="p-3 rounded-xl bg-emerald-50 border border-emerald-200">
+              <div class="text-[11px] font-semibold text-emerald-700">Số tấm & CS thực tế</div>
+              <div id="m3-res-panels" class="text-lg font-extrabold text-emerald-950 mt-1">18 tấm</div>
+              <div id="m3-res-actual-kwp" class="text-[11px] font-bold text-emerald-700">11.16 kWp</div>
+            </div>
+            <div class="p-3 rounded-xl bg-blue-50 border border-blue-200">
+              <div class="text-[11px] font-semibold text-blue-700">Diện tích mái tối thiểu</div>
+              <div id="m3-res-area" class="text-lg font-extrabold text-blue-950 mt-1">48.62 m²</div>
+              <div id="m3-res-panel-area" class="text-[11px] text-blue-700">2.70 m² / tấm</div>
+            </div>
+            <div class="p-3 rounded-xl bg-amber-50 border border-amber-200">
+              <div class="text-[11px] font-semibold text-amber-800">Tối đa tấm / 1 chuỗi</div>
+              <div id="m3-res-max-str" class="text-lg font-extrabold text-amber-950 mt-1">12 tấm</div>
+              <div id="m3-res-safe-str" class="text-[11px] text-amber-800">Khuyến nghị ≤ 11 tấm</div>
+            </div>
+
+            <!-- Interactive String Split Control -->
+            <div class="col-span-2 sm:col-span-4 p-4 rounded-xl border border-slate-200 bg-white space-y-3">
+              <div class="flex flex-wrap items-center justify-between gap-2">
+                <div class="text-xs font-bold text-slate-800">Kiểm tra cấu hình chia chuỗi (String) thực tế:</div>
+                <button type="button" id="btn-auto-string"
+                  class="text-[11px] font-bold px-2.5 py-1 rounded-lg bg-blue-50 hover:bg-blue-100 text-blue-700 border border-blue-200 cursor-pointer">
+                  Tự động chia chuỗi tối ưu
+                </button>
+              </div>
+              <div class="grid grid-cols-2 sm:grid-cols-4 gap-3 items-center">
+                <div>
+                  <label class="block text-[11px] font-semibold text-slate-600 mb-1">Số chuỗi (Strings)</label>
+                  <input type="number" id="m3-str-count" value="2" min="1" max="24" step="1"
+                    class="w-full px-2.5 py-1.5 rounded-lg border border-slate-300 text-sm font-bold" />
+                </div>
+                <div>
+                  <label class="block text-[11px] font-semibold text-slate-600 mb-1">Số tấm / chuỗi</label>
+                  <input type="number" id="m3-panels-per-str" value="9" min="1" max="30" step="1"
+                    class="w-full px-2.5 py-1.5 rounded-lg border border-slate-300 text-sm font-bold" />
+                </div>
+                <div class="p-2 rounded-lg bg-slate-50 border border-slate-200">
+                  <div class="text-[10px] text-slate-500">Điện áp V_mp chuỗi</div>
+                  <div id="m3-str-vmp" class="text-sm font-extrabold text-slate-900">361.89 V</div>
+                </div>
+                <div id="m3-str-voc-box" class="p-2 rounded-lg bg-emerald-50 border border-emerald-300">
+                  <div class="text-[10px] font-semibold">Điện áp hở mạch V_oc chuỗi</div>
+                  <div id="m3-str-voc" class="text-sm font-extrabold">436.50 V</div>
+                </div>
+              </div>
+              <div id="m3-str-alert" class="text-xs font-medium text-emerald-800 bg-emerald-50 border border-emerald-200 rounded-lg px-3 py-2">
+                ✓ Cấu hình 2 chuỗi × 9 tấm (tổng 18 tấm): V_oc = 436.50 V nằm trong ngưỡng an toàn (&lt; 550V).
+              </div>
+            </div>
+          </div>
+
+          <!-- Formula Box -->
+          <div class="lg:col-span-5 formula-box p-4 rounded-xl text-xs text-slate-700 space-y-2 flex flex-col justify-center">
+            <div class="font-bold text-slate-900">Công thức & Diễn giải thay số:</div>
+            <div class="font-mono text-[11px] sm:text-xs text-blue-900">
+              Số tấm pin = (P_inv × A) / P_1_tấm = <span id="m3-f-panels">(10,000 × 1.1) / 620 = 17.74 → 18 tấm</span>
+            </div>
+            <div class="font-mono text-[11px] sm:text-xs text-slate-700">
+              P_PV_thực_tế = <span id="m3-f-kwp">18 × 620 Wp = 11.16 kWp</span>
+            </div>
+            <div class="font-mono text-[11px] sm:text-xs text-slate-700">
+              Diện tích = <span id="m3-f-area">(2.382 × 1.134) × 18 = 48.62 m²</span>
+            </div>
+            <div class="font-mono text-[11px] sm:text-xs text-slate-700">
+              Tấm tối đa/chuỗi &lt; V_max / V_oc = <span id="m3-f-maxstr">600 / 48.5 = 12.37 → tối đa 12 tấm</span>
+            </div>
+            <div class="text-[11px] text-slate-600 pt-1 border-t border-blue-200/70">
+              * Lưu ý: Với Inverter 1 pha 600V nên tính toán chuỗi &lt; 500–550V để đảm bảo an toàn phần cứng khi trời lạnh. Hai chuỗi đấu song song vào 1 MPPT phải cùng hướng mái, cùng số tấm và cùng model.
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- =================================================================== -->
+    <!-- MODULE 4: TÍNH DUNG LƯỢNG PIN LƯU TRỮ (BATTERY) & C-RATE            -->
+    <!-- =================================================================== -->
+    <section id="mod-4" class="module-card bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+      <div class="px-5 py-4 bg-gradient-to-r from-slate-900 to-[#134074] text-white flex items-center justify-between">
+        <div class="flex items-center gap-2.5">
+          <span class="w-7 h-7 rounded-lg bg-emerald-500 text-white font-extrabold text-sm flex items-center justify-center">4</span>
+          <div>
+            <h2 class="text-base font-bold">Tính Dung Lượng Pin Lưu Trữ (Battery) & Tốc Độ Xả (C-rate)</h2>
+            <p class="text-xs text-slate-300">Quy đổi dung lượng hữu dụng sang dung lượng danh định theo DoD và gợi ý ghép module Growatt / FoxESS</p>
+          </div>
+        </div>
+      </div>
+
+      <div class="p-5 grid grid-cols-1 lg:grid-cols-12 gap-6">
+        <div class="lg:col-span-7 space-y-4">
+          <div class="grid grid-cols-2 sm:grid-cols-3 gap-3.5">
+            <div>
+              <label class="block text-xs font-bold text-slate-700 mb-1">Nhu cầu cần lưu trữ (kWh)</label>
+              <input type="number" id="m4-need-kwh" value="13" min="0" step="0.5"
+                class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm font-semibold focus:outline-none focus:ring-2 focus:ring-blue-500" />
+              <p class="text-[11px] text-slate-500 mt-1">Thường lấy bằng điện ban đêm</p>
+            </div>
+
+            <div>
+              <label class="block text-xs font-bold text-slate-700 mb-1">Độ xả sâu DoD (%)</label>
+              <input type="number" id="m4-dod" value="90" min="50" max="100" step="5"
+                class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm font-semibold focus:outline-none focus:ring-2 focus:ring-blue-500" />
+              <div class="flex gap-1 mt-1">
+                <button type="button" class="preset-dod text-[11px] px-2 py-0.5 rounded bg-slate-100 hover:bg-slate-200 cursor-pointer" data-dod="80">80%</button>
+                <button type="button" class="preset-dod text-[11px] px-2 py-0.5 rounded bg-blue-100 text-blue-800 font-semibold cursor-pointer" data-dod="90">90% (Chuẩn)</button>
+                <button type="button" class="preset-dod text-[11px] px-2 py-0.5 rounded bg-slate-100 hover:bg-slate-200 cursor-pointer" data-dod="100">100% (ALP)</button>
+              </div>
+            </div>
+
+            <div>
+              <label class="block text-xs font-bold text-slate-700 mb-1">Điện áp danh định pin (V)</label>
+              <input type="number" id="m4-volt" value="51.2" min="12" step="0.1"
+                class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm font-semibold focus:outline-none focus:ring-2 focus:ring-blue-500" />
+              <p class="text-[11px] text-slate-500 mt-1">Pin áp thấp chuẩn 51.2V</p>
+            </div>
+
+            <div>
+              <label class="block text-xs font-bold text-slate-700 mb-1">Dòng xả tối đa I_max (A)</label>
+              <input type="number" id="m4-imax" value="200" min="1" step="5"
+                class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm font-semibold focus:outline-none focus:ring-2 focus:ring-blue-500" />
+            </div>
+
+            <div>
+              <label class="block text-xs font-bold text-slate-700 mb-1">Dung lượng cell/pack (Ah)</label>
+              <input type="number" id="m4-ah" value="345" min="10" step="5"
+                class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm font-semibold focus:outline-none focus:ring-2 focus:ring-blue-500" />
+            </div>
+
+            <div>
+              <label class="block text-xs font-bold text-slate-700 mb-1">Nạp nhanh thông số Pin mẫu</label>
+              <select id="m4-preset-bat"
+                class="w-full px-2.5 py-2 rounded-xl border border-slate-300 text-xs font-semibold bg-white focus:outline-none focus:ring-2 focus:ring-blue-500">
+                <option value="growatt_alp18">Growatt ALP 18.0L-B1 (17.6kWh / 51.2V / 200A)</option>
+                <option value="growatt_alp5">Growatt ALP 5.0L (5.12kWh / 51.2V / 100A)</option>
+                <option value="fox_ep6">FoxESS EP6 (5.76kWh / HV / 50A)</option>
+                <option value="fox_ep12">FoxESS EP12 (11.52kWh / HV / 50A)</option>
+              </select>
+            </div>
+          </div>
+
+          <!-- Module ghép pin Growatt & FoxESS -->
+          <div class="p-3.5 rounded-xl bg-indigo-50/70 border border-indigo-200 space-y-2">
+            <div class="text-xs font-bold text-indigo-950">Gợi ý cấu hình ghép bộ Pin lưu trữ thực tế:</div>
+            <div id="m4-module-suggestions" class="grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs">
+              <!-- Populated by JS -->
+            </div>
+          </div>
+        </div>
+
+        <div class="lg:col-span-5 flex flex-col justify-between space-y-3">
+          <div class="grid grid-cols-3 gap-2.5">
+            <div class="p-3 rounded-xl bg-indigo-50 border border-indigo-200 text-center">
+              <div class="text-[11px] font-semibold text-indigo-700">Dung lượng cần chọn</div>
+              <div id="m4-res-kwh" class="text-lg sm:text-xl font-extrabold text-indigo-950 mt-1">14.44</div>
+              <div class="text-[11px] text-indigo-700">kWh danh định</div>
+            </div>
+            <div class="p-3 rounded-xl bg-emerald-50 border border-emerald-200 text-center">
+              <div class="text-[11px] font-semibold text-emerald-700">CS xả tối đa</div>
+              <div id="m4-res-pmax" class="text-lg sm:text-xl font-extrabold text-emerald-950 mt-1">10.24</div>
+              <div class="text-[11px] text-emerald-700">kW liên tục</div>
+            </div>
+            <div class="p-3 rounded-xl bg-blue-50 border border-blue-200 text-center">
+              <div class="text-[11px] font-semibold text-blue-700">Tốc độ C-rate</div>
+              <div id="m4-res-crate" class="text-lg sm:text-xl font-extrabold text-blue-950 mt-1">0.58C</div>
+              <div id="m4-res-ctime" class="text-[11px] text-blue-700">~104 phút</div>
+            </div>
+          </div>
+
+          <div class="formula-box p-3.5 rounded-xl text-xs text-slate-700 space-y-1.5">
+            <div class="font-bold text-slate-900">Công thức & Diễn giải thay số:</div>
+            <div class="font-mono text-[11px] sm:text-xs text-blue-900">
+              Dung lượng pin = Nhu cầu lưu trữ / DoD = <span id="m4-f-cap">13 / 0.90 = 14.44 kWh</span>
+            </div>
+            <div class="font-mono text-[11px] sm:text-xs text-slate-700">
+              Công suất xả tối đa = V × I_max / 1000 = <span id="m4-f-pmax">51.2 × 200 / 1000 = 10.24 kW</span>
+            </div>
+            <div class="font-mono text-[11px] sm:text-xs text-slate-700">
+              C-rate = I_max / Ah = <span id="m4-f-crate">200 / 345 = 0.58C</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- =================================================================== -->
+    <!-- MODULE 5: TÍNH SẢN LƯỢNG ĐIỆN TẠO RA & BIỂU ĐỒ TRỰC QUAN            -->
+    <!-- =================================================================== -->
+    <section id="mod-5" class="module-card bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+      <div class="px-5 py-4 bg-gradient-to-r from-slate-900 to-[#134074] text-white flex items-center justify-between">
+        <div class="flex items-center gap-2.5">
+          <span class="w-7 h-7 rounded-lg bg-emerald-500 text-white font-extrabold text-sm flex items-center justify-center">5</span>
+          <div>
+            <h2 class="text-base font-bold">Tính Sản Lượng Hệ Thống & Biểu Đồ Cân Đối Năng Lượng</h2>
+            <p class="text-xs text-slate-300">Ước tính sản lượng ngày/tháng/năm theo bức xạ khu vực và hiệu suất vận hành</p>
+          </div>
+        </div>
+      </div>
+
+      <div class="p-5 grid grid-cols-1 lg:grid-cols-12 gap-6 items-center">
+        <div class="lg:col-span-6 space-y-4">
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-3.5">
+            <div>
+              <label class="block text-xs font-bold text-slate-700 mb-1">CS giàn pin thực tế (kWp)</label>
+              <input type="number" id="m5-pv-kwp" value="11.16" min="0.1" step="0.01"
+                class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm font-semibold focus:outline-none focus:ring-2 focus:ring-blue-500" />
+            </div>
+
+            <div>
+              <label class="block text-xs font-bold text-slate-700 mb-1">Giờ nắng TB khu vực (h/ngày)</label>
+              <input type="number" id="m5-sun-hours" value="4" min="1" max="8" step="0.1"
+                class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm font-semibold focus:outline-none focus:ring-2 focus:ring-blue-500" />
+            </div>
+
+            <div>
+              <label class="block text-xs font-bold text-slate-700 mb-1">Hiệu suất hệ thống (%)</label>
+              <input type="number" id="m5-eff" value="90" min="50" max="100" step="1"
+                class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm font-semibold focus:outline-none focus:ring-2 focus:ring-blue-500" />
+            </div>
+          </div>
+
+          <!-- Region & Efficiency presets -->
+          <div class="flex flex-wrap gap-1.5 text-xs">
+            <button type="button" class="preset-region px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-blue-100 text-slate-700 font-medium cursor-pointer" data-h="3.7" data-eff="80">Miền Bắc (3.7h • HS 80%)</button>
+            <button type="button" class="preset-region px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-blue-100 text-slate-700 font-medium cursor-pointer" data-h="4.5" data-eff="80">Miền Trung/Nam (4.5h • HS 80%)</button>
+            <button type="button" class="preset-region px-2.5 py-1 rounded-lg bg-emerald-100 text-emerald-800 font-semibold cursor-pointer" data-h="4.0" data-eff="90">Ví dụ Củ Chi trong slide (4.0h • HS 90%)</button>
+          </div>
+
+          <div class="grid grid-cols-3 gap-2.5">
+            <div class="p-3 rounded-xl bg-amber-50 border border-amber-200 text-center">
+              <div class="text-[11px] font-semibold text-amber-800">Sản lượng 1 Ngày</div>
+              <div id="m5-res-day" class="text-lg sm:text-xl font-extrabold text-amber-950 mt-1">40.18</div>
+              <div class="text-[11px] text-amber-800">kWh / ngày</div>
+            </div>
+            <div class="p-3 rounded-xl bg-emerald-50 border border-emerald-200 text-center">
+              <div class="text-[11px] font-semibold text-emerald-700">Sản lượng 1 Tháng</div>
+              <div id="m5-res-month" class="text-lg sm:text-xl font-extrabold text-emerald-950 mt-1">1,205</div>
+              <div class="text-[11px] text-emerald-700">kWh (30 ngày)</div>
+            </div>
+            <div class="p-3 rounded-xl bg-blue-50 border border-blue-200 text-center">
+              <div class="text-[11px] font-semibold text-blue-700">Sản lượng 1 Năm</div>
+              <div id="m5-res-year" class="text-lg sm:text-xl font-extrabold text-blue-950 mt-1">14,664</div>
+              <div class="text-[11px] text-blue-700">kWh (365 ngày)</div>
+            </div>
+          </div>
+
+          <div class="formula-box p-3.5 rounded-xl text-xs text-slate-700 space-y-1">
+            <div class="font-bold text-slate-900">Công thức & Mức độ đáp ứng tải:</div>
+            <div class="font-mono text-[11px] sm:text-xs text-blue-900">
+              Sản lượng ngày = P_PV × Giờ nắng × Hiệu suất = <span id="m5-f-gen">11.16 × 4 × 0.90 = 40.18 kWh/ngày</span>
+            </div>
+            <div id="m5-f-coverage" class="text-xs font-semibold text-emerald-800">
+              → Đáp ứng 92.7% tổng nhu cầu tiêu thụ ngày (43.33 kWh/ngày).
+            </div>
+          </div>
+        </div>
+
+        <!-- Chart.js Canvas -->
+        <div class="lg:col-span-6 bg-slate-50 rounded-2xl border border-slate-200 p-4">
+          <div class="flex items-center justify-between mb-2">
+            <span class="text-xs font-bold text-slate-800">Biểu đồ đối chiếu Nhu cầu – Sản lượng – Lưu trữ (kWh/ngày)</span>
+            <span class="text-[11px] text-slate-500">Cập nhật tự động</span>
+          </div>
+          <div class="relative h-60 w-full">
+            <canvas id="energyComparisonChart"></canvas>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- =================================================================== -->
+    <!-- MODULE 6: TÍNH NHANH THIẾT BỊ BẢO VỆ & VẬT TƯ NGOẠI VI              -->
+    <!-- =================================================================== -->
+    <section id="mod-6" class="module-card bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+      <div class="px-5 py-4 bg-gradient-to-r from-slate-900 to-[#134074] text-white flex items-center justify-between">
+        <div class="flex items-center gap-2.5">
+          <span class="w-7 h-7 rounded-lg bg-emerald-500 text-white font-extrabold text-sm flex items-center justify-center">6</span>
+          <div>
+            <h2 class="text-base font-bold">Tính Nhanh Thiết Bị Bảo Vệ & Vật Tư Ngoại Vi</h2>
+            <p class="text-xs text-slate-300">Tính dòng định mức CB AC, cỡ dây dẫn DC/PE, điện áp chống sét SPD và tỷ lệ lấp đầy máng cáp</p>
+          </div>
+        </div>
+      </div>
+
+      <div class="p-5 grid grid-cols-1 lg:grid-cols-12 gap-6">
+        <div class="lg:col-span-7 space-y-4">
+          <div class="grid grid-cols-2 sm:grid-cols-3 gap-3.5">
+            <div>
+              <label class="block text-xs font-bold text-slate-700 mb-1">Dòng AC tối đa Inverter I_inv (A)</label>
+              <input type="number" id="m6-i-inv" value="45.5" min="1" step="0.1"
+                class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm font-semibold focus:outline-none focus:ring-2 focus:ring-blue-500" />
+              <p class="text-[11px] text-slate-500 mt-1">VD: 10kW 1P ~ 45.5A; 3P ~ 15.2A</p>
+            </div>
+
+            <div>
+              <label class="block text-xs font-bold text-slate-700 mb-1">Chiều dài tuyến dây DC (m)</label>
+              <input type="number" id="m6-dc-len" value="35" min="1" step="5"
+                class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm font-semibold focus:outline-none focus:ring-2 focus:ring-blue-500" />
+              <p class="text-[11px] text-slate-500 mt-1">&gt; 100m khuyến nghị dây 6mm²</p>
+            </div>
+
+            <div>
+              <label class="block text-xs font-bold text-slate-700 mb-1">Dòng ngắn mạch chuỗi I_sc (A)</label>
+              <input type="number" id="m6-isc" value="16.13" min="1" step="0.01"
+                class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm font-semibold focus:outline-none focus:ring-2 focus:ring-blue-500" />
+            </div>
+
+            <div>
+              <label class="block text-xs font-bold text-slate-700 mb-1">Tiết diện lòng máng cáp (mm²)</label>
+              <input type="number" id="m6-tray-area" value="2400" min="100" step="100"
+                class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm font-semibold focus:outline-none focus:ring-2 focus:ring-blue-500" />
+              <p class="text-[11px] text-slate-500 mt-1">VD: Máng 60×40 = 2,400 mm²</p>
+            </div>
+
+            <div>
+              <label class="block text-xs font-bold text-slate-700 mb-1">Tổng tiết diện bó dây (mm²)</label>
+              <input type="number" id="m6-wire-area" value="600" min="10" step="10"
+                class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm font-semibold focus:outline-none focus:ring-2 focus:ring-blue-500" />
+              <p class="text-[11px] text-slate-500 mt-1">Tính cả vỏ cách điện các sợi dây</p>
+            </div>
+
+            <div class="flex items-end">
+              <button type="button" id="btn-sync-iinv"
+                class="w-full px-3 py-2 rounded-xl text-xs font-bold bg-blue-50 hover:bg-blue-100 text-blue-800 border border-blue-200 transition cursor-pointer">
+                Ước tính I_inv từ P_inv Bước 3
+              </button>
+            </div>
+          </div>
+
+          <!-- Technical Checklist Reference -->
+          <div class="p-3.5 rounded-xl bg-slate-50 border border-slate-200 text-xs text-slate-700 grid grid-cols-1 sm:grid-cols-2 gap-2">
+            <div>• <strong>CB DC:</strong> Tối thiểu 20A (600Vdc cho hệ 1P, 1000Vdc cho hệ 3P).</div>
+            <div>• <strong>Chống sét AC:</strong> 2P 220V (1 pha) hoặc 3P+N 380V (3 pha).</div>
+            <div>• <strong>Cáp DC ngoài trời:</strong> Luồn ống cứng/HDPE chống UV hoặc máng mạ kẽm.</div>
+            <div>• <strong>Hệ số lấp đầy máng:</strong> Khuyến nghị <strong>&lt; 40%</strong> để tản nhiệt tốt.</div>
+          </div>
+        </div>
+
+        <div class="lg:col-span-5 flex flex-col justify-between space-y-3">
+          <div class="grid grid-cols-2 gap-2.5">
+            <div class="p-3 rounded-xl bg-blue-50 border border-blue-200">
+              <div class="text-[11px] font-semibold text-blue-700">CB AC tiêu chuẩn gợi ý</div>
+              <div id="m6-res-cb" class="text-lg font-extrabold text-blue-950 mt-0.5">63A</div>
+              <div id="m6-res-cb-calc" class="text-[11px] text-blue-700">Tính toán: 56.88 A</div>
+            </div>
+
+            <div class="p-3 rounded-xl bg-emerald-50 border border-emerald-200">
+              <div class="text-[11px] font-semibold text-emerald-700">Dây DC / PE & SPD DC</div>
+              <div id="m6-res-wire" class="text-lg font-extrabold text-emerald-950 mt-0.5">4 mm² • 600Vdc</div>
+              <div id="m6-res-spd-note" class="text-[11px] text-emerald-700">V_oc chuỗi 436.5V &lt; 600V</div>
+            </div>
+
+            <div id="m6-tray-card" class="col-span-2 p-3 rounded-xl bg-emerald-50 border border-emerald-200 flex items-center justify-between">
+              <div>
+                <div class="text-[11px] font-semibold">Tỷ lệ lấp đầy máng cáp (Ngưỡng &lt; 40%)</div>
+                <div id="m6-res-tray-pct" class="text-lg font-extrabold mt-0.5">25.0% (600 / 2,400 mm²)</div>
+              </div>
+              <span id="m6-tray-badge" class="px-2.5 py-1 rounded-lg text-xs font-bold bg-emerald-600 text-white">
+                Đạt chuẩn (&lt; 40%)
+              </span>
+            </div>
+          </div>
+
+          <div class="formula-box p-3.5 rounded-xl text-xs text-slate-700 space-y-1.5">
+            <div class="font-bold text-slate-900">Công thức & Diễn giải thay số:</div>
+            <div class="font-mono text-[11px] sm:text-xs text-blue-900">
+              I_CB = 1.25 × I_inv = <span id="m6-f-cb">1.25 × 45.5 = 56.88 A → Chọn CB 63A</span>
+            </div>
+            <div class="font-mono text-[11px] sm:text-xs text-slate-700">
+              Lấp đầy máng = <span id="m6-f-tray">(600 / 2400) × 100% = 25.0%</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- Footer -->
+  <footer class="bg-white border-t border-slate-200 py-4 mt-8">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col sm:flex-row items-center justify-between gap-2 text-xs text-slate-500">
+      <div>
+        <strong>Công cụ Tính nhanh Cấu hình & Báo giá NLMT (Growatt & FoxESS)</strong> — Hỗ trợ tư vấn kỹ thuật & lập phương án sơ bộ.
+      </div>
+      <div>
+        Lưu ý: Luôn đối chiếu thêm datasheet chi tiết của từng model trước khi chốt đơn/thi công.
+      </div>
+    </div>
+  </footer>
+
+  <!-- Application Logic -->
+  <script>
+    (function () {
+      'use strict';
+
+      // Standard Inverter Sizes (kW)
+      const STANDARD_INV_SIZES = [3, 5, 6, 8, 10, 12, 15, 20, 30, 50, 100];
+      // Standard Breaker Ratings (A)
+      const STANDARD_CB_SIZES = [16, 20, 25, 32, 40, 50, 63, 80, 100, 125, 160, 200, 250, 320, 400];
+
+      // Default 7 Load Items from Growatt Slide Page 7
+      const DEFAULT_LOAD_ROWS = [
+        { name: 'Đèn chiếu sáng', watt: 20, dayQty: 4, dayHours: 8, nightQty: 8, nightHours: 6 },
+        { name: 'Tủ lạnh', watt: 150, dayQty: 2, dayHours: 1, nightQty: 2, nightHours: 1 },
+        { name: 'Máy giặt', watt: 1200, dayQty: 1, dayHours: 1, nightQty: 0, nightHours: 0 },
+        { name: 'Máy bơm nước', watt: 200, dayQty: 1, dayHours: 0.5, nightQty: 1, nightHours: 0.5 },
+        { name: 'Bếp điện', watt: 2000, dayQty: 1, dayHours: 1, nightQty: 1, nightHours: 1 },
+        { name: 'Máy lạnh', watt: 1125, dayQty: 2, dayHours: 1.5, nightQty: 2, nightHours: 5 },
+        { name: 'Thiết bị khác (camera, wifi, quạt...)', watt: 100, dayQty: 1, dayHours: 12, nightQty: 1, nightHours: 12 }
+      ];
+
+      // Application State
+      const state = {
+        viewMode: 'all', // 'all' | 'tabs'
+        activeTab: 'mod-1',
+        m1Method: 'bill', // 'bill' | 'loads'
+        sysType: 'hybrid', // 'hybrid' | 'ongrid'
+        loads: JSON.parse(JSON.stringify(DEFAULT_LOAD_ROWS)),
+        userEditedString: false,
+        chart: null
+      };
+
+      // Helper: Format numbers cleanly
+      function fmt(num, decimals = 2) {
+        if (!isFinite(num) || isNaN(num)) return '0';
+        return Number(num.toFixed(decimals)).toLocaleString('en-US', {
+          minimumFractionDigits: decimals === 0 ? 0 : Math.min(decimals, 2),
+          maximumFractionDigits: decimals
+        });
+      }
+
+      // Helper: Toast notification (replaces alert())
+      function showToast(message, type = 'success') {
+        const container = document.getElementById('toast-container');
+        const toast = document.createElement('div');
+        const bgClass = type === 'success'
+          ? 'bg-slate-900 border-emerald-500 text-white'
+          : type === 'warning'
+            ? 'bg-amber-900 border-amber-400 text-white'
+            : 'bg-red-900 border-red-400 text-white';
+
+        toast.className = `pointer-events-auto flex items-center gap-2.5 px-4 py-3 rounded-xl border-l-4 shadow-xl text-xs sm:text-sm font-medium transition-all duration-300 transform translate-y-2 opacity-0 ${bgClass}`;
+        toast.innerHTML = `
+          <span class="shrink-0">${type === 'success' ? '✓' : '!'}</span>
+          <span>${message}</span>
+        `;
+        container.appendChild(toast);
+
+        requestAnimationFrame(() => {
+          toast.classList.remove('translate-y-2', 'opacity-0');
+        });
+
+        setTimeout(() => {
+          toast.classList.add('translate-y-2', 'opacity-0');
+          setTimeout(() => toast.remove(), 300);
+        }, 3200);
+      }
+
+      // Pick nearest/appropriate standard inverter size
+      function suggestStandardInverter(calcKw, backupKw, isHybrid) {
+        const minReq = isHybrid ? Math.max(calcKw * 0.9, backupKw) : calcKw * 0.9;
+        for (let size of STANDARD_INV_SIZES) {
+          if (size >= minReq) return size;
+        }
+        return Math.ceil(minReq / 10) * 10;
+      }
+
+      // Pick standard CB >= I_cb
+      function suggestStandardCB(icb) {
+        for (let cb of STANDARD_CB_SIZES) {
+          if (cb >= icb) return cb;
+        }
+        return Math.ceil(icb / 50) * 50;
+      }
+
+      // Initialize Standard Inverter Buttons
+      function renderStandardInvButtons(selectedKw) {
+        const container = document.getElementById('standard-inv-buttons');
+        container.innerHTML = STANDARD_INV_SIZES.map(kw => {
+          const active = Number(selectedKw) === kw;
+          return `<button type="button" data-inv-kw="${kw}"
+            class="std-inv-btn px-2.5 py-1 rounded-lg text-xs font-bold transition cursor-pointer ${
+              active
+                ? 'bg-blue-600 text-white shadow-sm'
+                : 'bg-white border border-slate-300 text-slate-700 hover:border-blue-500'
+            }">${kw} kW</button>`;
+        }).join('');
+
+        container.querySelectorAll('.std-inv-btn').forEach(btn => {
+          btn.addEventListener('click', () => {
+            const kw = parseFloat(btn.dataset.invKw);
+            document.getElementById('m3-inv-kw').value = kw;
+            state.userEditedString = false;
+            recalculateAll('m2-std-btn');
+          });
+        });
+      }
+
+      // Render Module 1 Load Table
+      function renderLoadsTable() {
+        const tbody = document.getElementById('loads-table-body');
+        tbody.innerHTML = state.loads.map((row, idx) => {
+          const dayWh = row.watt * row.dayQty * row.dayHours;
+          const nightWh = row.watt * row.nightQty * row.nightHours;
+          return `
+            <tr class="hover:bg-slate-50">
+              <td class="py-2 px-3">
+                <input type="text" data-idx="${idx}" data-field="name" value="${row.name}"
+                  class="load-input w-full px-2 py-1 rounded border border-slate-200 text-xs font-medium focus:outline-none focus:border-blue-500" />
+              </td>
+              <td class="py-2 px-2">
+                <input type="number" data-idx="${idx}" data-field="watt" value="${row.watt}" min="0" step="5"
+                  class="load-input w-20 ml-auto block text-right px-2 py-1 rounded border border-slate-200 text-xs font-semibold" />
+              </td>
+              <td class="py-2 px-2 bg-amber-50/40">
+                <input type="number" data-idx="${idx}" data-field="dayQty" value="${row.dayQty}" min="0" step="1"
+                  class="load-input w-14 mx-auto block text-center px-1.5 py-1 rounded border border-slate-200 text-xs" />
+              </td>
+              <td class="py-2 px-2 bg-amber-50/40">
+                <input type="number" data-idx="${idx}" data-field="dayHours" value="${row.dayHours}" min="0" max="24" step="0.5"
+                  class="load-input w-16 mx-auto block text-center px-1.5 py-1 rounded border border-slate-200 text-xs" />
+              </td>
+              <td class="py-2 px-2 text-right font-bold text-amber-900 bg-amber-50/40" id="row-day-wh-${idx}">
+                ${fmt(dayWh, 0)}
+              </td>
+              <td class="py-2 px-2 bg-indigo-50/40">
+                <input type="number" data-idx="${idx}" data-field="nightQty" value="${row.nightQty}" min="0" step="1"
+                  class="load-input w-14 mx-auto block text-center px-1.5 py-1 rounded border border-slate-200 text-xs" />
+              </td>
+              <td class="py-2 px-2 bg-indigo-50/40">
+                <input type="number" data-idx="${idx}" data-field="nightHours" value="${row.nightHours}" min="0" max="24" step="0.5"
+                  class="load-input w-16 mx-auto block text-center px-1.5 py-1 rounded border border-slate-200 text-xs" />
+              </td>
+              <td class="py-2 px-2 text-right font-bold text-indigo-900 bg-indigo-50/40" id="row-night-wh-${idx}">
+                ${fmt(nightWh, 0)}
+              </td>
+              <td class="py-2 px-2 text-center">
+                <button type="button" data-del-idx="${idx}"
+                  class="del-load-btn text-slate-400 hover:text-red-600 font-bold px-2 py-1 rounded cursor-pointer" title="Xóa dòng">✕</button>
+              </td>
+            </tr>
+          `;
+        }).join('');
+
+        tbody.querySelectorAll('.load-input').forEach(inp => {
+          inp.addEventListener('input', (e) => {
+            const idx = parseInt(e.target.dataset.idx, 10);
+            const field = e.target.dataset.field;
+            state.loads[idx][field] = field === 'name' ? e.target.value : (parseFloat(e.target.value) || 0);
+            updateLoadsSummary(false);
+          });
+        });
+
+        tbody.querySelectorAll('.del-load-btn').forEach(btn => {
+          btn.addEventListener('click', () => {
+            const idx = parseInt(btn.dataset.delIdx, 10);
+            state.loads.splice(idx, 1);
+            renderLoadsTable();
+            updateLoadsSummary(false);
+          });
+        });
+
+        updateLoadsSummary(false);
+      }
+
+      function updateLoadsSummary(pushToSystem = false) {
+        let totalDayWh = 0;
+        let totalNightWh = 0;
+        state.loads.forEach((row, idx) => {
+          const dWh = (row.watt || 0) * (row.dayQty || 0) * (row.dayHours || 0);
+          const nWh = (row.watt || 0) * (row.nightQty || 0) * (row.nightHours || 0);
+          totalDayWh += dWh;
+          totalNightWh += nWh;
+          const dEl = document.getElementById(`row-day-wh-${idx}`);
+          const nEl = document.getElementById(`row-night-wh-${idx}`);
+          if (dEl) dEl.textContent = fmt(dWh, 0);
+          if (nEl) nEl.textContent = fmt(nWh, 0);
+        });
+
+        const dayKwh = totalDayWh / 1000;
+        const nightKwh = totalNightWh / 1000;
+        const grandKwh = dayKwh + nightKwh;
+        const dayPct = grandKwh > 0 ? Math.round((dayKwh / grandKwh) * 100) : 50;
+        const nightPct = 100 - dayPct;
+
+        document.getElementById('loads-total-day-wh').textContent = fmt(totalDayWh, 0);
+        document.getElementById('loads-total-day-kwh').textContent = fmt(dayKwh, 2);
+        document.getElementById('loads-total-night-wh').textContent = fmt(totalNightWh, 0);
+        document.getElementById('loads-total-night-kwh').textContent = fmt(nightKwh, 2);
+        document.getElementById('loads-grand-kwh').textContent = fmt(grandKwh, 2);
+        document.getElementById('loads-ratio-text').textContent = `${dayPct}% Ngày / ${nightPct}% Đêm`;
+
+        if (pushToSystem) {
+          document.getElementById('m1-a-thang').value = Math.round(grandKwh * 30);
+          document.getElementById('m1-n-slider').value = 30;
+          document.getElementById('m1-day-pct').value = dayPct;
+          // Switch to Hybrid if night consumption is significant
+          if (nightKwh > 0) {
+            setSystemType('hybrid', false);
+          }
+          recalculateAll('loads-push');
+          showToast(`Đã đồng bộ ${fmt(grandKwh, 2)} kWh/ngày (${dayPct}% ngày / ${nightPct}% đêm) sang các bước tính!`);
+        }
+      }
+
+      // Chart.js Setup & Update
+      function updateChart(dayUse, nightUse, genDay, batCap) {
+        const ctx = document.getElementById('energyComparisonChart').getContext('2d');
+        const dataValues = [
+          Number(dayUse.toFixed(2)),
+          Number(nightUse.toFixed(2)),
+          Number((dayUse + nightUse).toFixed(2)),
+          Number(genDay.toFixed(2)),
+          Number(batCap.toFixed(2))
+        ];
+
+        if (state.chart) {
+          state.chart.data.datasets[0].data = dataValues;
+          state.chart.update();
+          return;
+        }
+
+        state.chart = new Chart(ctx, {
+          type: 'bar',
+          data: {
+            labels: ['Tiêu thụ Ngày', 'Tiêu thụ Đêm', 'Tổng Tiêu Thụ', 'Sản Lượng Tạo Ra', 'Pin Lưu Trữ'],
+            datasets: [{
+              label: 'Năng lượng (kWh)',
+              data: dataValues,
+              backgroundColor: [
+                'rgba(245, 158, 11, 0.85)',
+                'rgba(79, 70, 229, 0.85)',
+                'rgba(15, 23, 42, 0.85)',
+                'rgba(22, 163, 74, 0.88)',
+                'rgba(29, 99, 184, 0.85)'
+              ],
+              borderRadius: 8,
+              maxBarThickness: 44
+            }]
+          },
+          options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: {
+              legend: { display: false },
+              tooltip: {
+                callbacks: {
+                  label: (context) => ` ${context.parsed.y} kWh`
+                }
+              }
+            },
+            scales: {
+              y: {
+                beginAtZero: true,
+                grid: { color: 'rgba(148, 163, 184, 0.2)' },
+                ticks: { font: { family: 'Inter', size: 11 } }
+              },
+              x: {
+                grid: { display: false },
+                ticks: { font: { family: 'Inter', size: 11, weight: '600' } }
+              }
+            }
+          }
+        });
+      }
+
+      // Main Real-Time Calculation Pipeline
+      function recalculateAll(source = '') {
+        const autoSync = document.getElementById('auto-sync-toggle').checked;
+
+        // --- MODULE 1: Daily Energy Consumption ---
+        const aThang = Math.max(0, parseFloat(document.getElementById('m1-a-thang').value) || 0);
+        const nDays = Math.min(31, Math.max(28, parseInt(document.getElementById('m1-n-slider').value, 10) || 30));
+        const dayPct = Math.min(100, Math.max(0, parseInt(document.getElementById('m1-day-pct').value, 10) || 0));
+        const nightPct = 100 - dayPct;
+
+        document.getElementById('m1-n-badge').textContent = `${nDays} ngày`;
+        document.getElementById('m1-day-pct-label').textContent = dayPct;
+        document.getElementById('m1-night-pct-label').textContent = nightPct;
+
+        const aNgay = nDays > 0 ? (aThang / nDays) : 0;
+        const aDay = aNgay * (dayPct / 100);
+        const aNight = aNgay * (nightPct / 100);
+
+        document.getElementById('m1-res-total').textContent = fmt(aNgay, 2);
+        document.getElementById('m1-res-day').textContent = fmt(aDay, 2);
+        document.getElementById('m1-res-night').textContent = fmt(aNight, 2);
+
+        document.getElementById('m1-f-total').textContent = `${fmt(aThang, 0)} / ${nDays} = ${fmt(aNgay, 2)} kWh/ngày`;
+        document.getElementById('m1-f-day').textContent = `${fmt(aNgay, 2)} × ${dayPct}% = ${fmt(aDay, 2)} kWh`;
+        document.getElementById('m1-f-night').textContent = `${fmt(aNgay, 2)} × ${nightPct}% = ${fmt(aNight, 2)} kWh`;
+
+        // Sync Module 1 -> Module 2 & Module 4
+        if (autoSync && (source === '' || source.startsWith('m1') || source === 'loads-push' || source === 'sys-type' || source === 'preset-example')) {
+          const targetEnergyForInv = state.sysType === 'hybrid' ? aNgay : aDay;
+          document.getElementById('m2-energy-kwh').value = targetEnergyForInv.toFixed(2);
+          document.getElementById('m4-need-kwh').value = aNight.toFixed(2);
+        }
+
+        // --- MODULE 2: Inverter Sizing ---
+        const m2Energy = Math.max(0, parseFloat(document.getElementById('m2-energy-kwh').value) || 0);
+        const m2SunHours = Math.max(0.5, parseFloat(document.getElementById('m2-sun-hours').value) || 4);
+        const m2BackupKw = Math.max(0, parseFloat(document.getElementById('m2-backup-kw').value) || 0);
+
+        const pInvCalc = m2Energy / m2SunHours;
+        const pInvSuggested = suggestStandardInverter(pInvCalc, m2BackupKw, state.sysType === 'hybrid');
+
+        document.getElementById('m2-res-calc-kw').textContent = `${fmt(pInvCalc, 2)} kW`;
+        document.getElementById('m2-suggested-badge').textContent = `${pInvSuggested} kW`;
+        document.getElementById('m2-f-calc').textContent = `${fmt(m2Energy, 2)} / ${fmt(m2SunHours, 1)} = ${fmt(pInvCalc, 2)} kW`;
+
+        if (autoSync && (source === '' || source.startsWith('m1') || source.startsWith('m2') || source === 'loads-push' || source === 'sys-type') && source !== 'm2-std-btn') {
+          document.getElementById('m3-inv-kw').value = pInvSuggested;
+        }
+
+        const chosenInvKw = Math.max(0.5, parseFloat(document.getElementById('m3-inv-kw').value) || pInvSuggested);
+        document.getElementById('m2-res-rec-kw').textContent = `${fmt(chosenInvKw, chosenInvKw % 1 === 0 ? 0 : 1)} kW`;
+        renderStandardInvButtons(chosenInvKw);
+
+        const backupCheckEl = document.getElementById('m2-backup-check');
+        if (state.sysType === 'ongrid') {
+          backupCheckEl.textContent = 'Chế độ hòa lưới bám tải';
+          backupCheckEl.className = 'text-[11px] font-semibold text-blue-700 mt-0.5';
+        } else if (chosenInvKw >= m2BackupKw) {
+          backupCheckEl.textContent = `✓ Đạt Backup (${chosenInvKw} ≥ ${m2BackupKw} kW)`;
+          backupCheckEl.className = 'text-[11px] font-semibold text-emerald-700 mt-0.5';
+        } else {
+          backupCheckEl.textContent = `⚠ Nhỏ hơn tải Backup (${chosenInvKw} < ${m2BackupKw} kW)`;
+          backupCheckEl.className = 'text-[11px] font-bold text-red-600 mt-0.5';
+        }
+
+        // --- MODULE 3: PV Array, Roof Area & String Configuration ---
+        const dcAcRatio = parseFloat(document.getElementById('m3-dcac').value) || 1.1;
+        document.getElementById('m3-dcac-val').textContent = dcAcRatio.toFixed(2);
+        document.getElementById('m3-res-dcac-target').textContent = dcAcRatio.toFixed(2);
+
+        const panelWp = Math.max(1, parseFloat(document.getElementById('m3-panel-wp').value) || 620);
+        const panelL = Math.max(100, parseFloat(document.getElementById('m3-panel-l').value) || 2382);
+        const panelW = Math.max(100, parseFloat(document.getElementById('m3-panel-w').value) || 1134);
+        const voc = Math.max(1, parseFloat(document.getElementById('m3-voc').value) || 48.5);
+        const vmp = Math.max(1, parseFloat(document.getElementById('m3-vmp').value) || 40.21);
+        const invVmax = Math.max(100, parseFloat(document.getElementById('m3-inv-vmax').value) || 600);
+        const mpptCount = Math.max(1, parseInt(document.getElementById('m3-mppt-count').value, 10) || 2);
+
+        const reqPvKwp = chosenInvKw * dcAcRatio;
+        const numPanels = Math.max(1, Math.round((chosenInvKw * 1000 * dcAcRatio) / panelWp));
+        const actualPvKwp = (numPanels * panelWp) / 1000;
+        const singlePanelArea = (panelL / 1000) * (panelW / 1000);
+        const totalArea = singlePanelArea * numPanels;
+
+        const maxPanelsPerStrRaw = invVmax / voc;
+        const maxPanelsPerStr = Math.max(1, Math.floor(maxPanelsPerStrRaw - 0.0001));
+        const safeVoltLimit = invVmax <= 600 ? Math.min(550, invVmax * 0.92) : invVmax * 0.9;
+        const safePanelsPerStr = Math.max(1, Math.floor(safeVoltLimit / voc));
+
+        document.getElementById('m3-res-req-kwp').textContent = `${fmt(reqPvKwp, 2)} kWp`;
+        document.getElementById('m3-res-panels').textContent = `${numPanels} tấm`;
+        document.getElementById('m3-res-actual-kwp').textContent = `${fmt(actualPvKwp, 2)} kWp`;
+        document.getElementById('m3-res-area').textContent = `${fmt(totalArea, 2)} m²`;
+        document.getElementById('m3-res-panel-area').textContent = `${fmt(singlePanelArea, 2)} m² / tấm`;
+        document.getElementById('m3-res-max-str').textContent = `${maxPanelsPerStr} tấm`;
+        document.getElementById('m3-res-safe-str').textContent = `Khuyến nghị ≤ ${safePanelsPerStr} tấm`;
+
+        // Auto split strings unless user manually adjusted string inputs directly
+        if (!state.userEditedString || source === 'auto-string' || source === 'preset-example') {
+          let bestStrings = Math.max(1, Math.ceil(numPanels / safePanelsPerStr));
+          if (bestStrings === 1 && numPanels > safePanelsPerStr) bestStrings = 2;
+          // Prefer even split across MPPTs when feasible
+          if (mpptCount >= 2 && bestStrings === 1 && numPanels >= 8 && Math.ceil(numPanels / 2) >= 4) {
+            bestStrings = 2;
+          }
+          const panelsPerStr = Math.ceil(numPanels / bestStrings);
+          document.getElementById('m3-str-count').value = bestStrings;
+          document.getElementById('m3-panels-per-str').value = panelsPerStr;
+        }
+
+        const strCount = Math.max(1, parseInt(document.getElementById('m3-str-count').value, 10) || 1);
+        const panelsPerStr = Math.max(1, parseInt(document.getElementById('m3-panels-per-str').value, 10) || 1);
+        const strVmp = panelsPerStr * vmp;
+        const strVoc = panelsPerStr * voc;
+
+        document.getElementById('m3-str-vmp').textContent = `${fmt(strVmp, 2)} V`;
+        document.getElementById('m3-str-voc').textContent = `${fmt(strVoc, 2)} V`;
+
+        const vocBox = document.getElementById('m3-str-voc-box');
+        const strAlert = document.getElementById('m3-str-alert');
+        const strBadge = document.getElementById('m3-string-badge');
+        const totalConfiguredPanels = strCount * panelsPerStr;
+
+        if (strVoc >= invVmax) {
+          vocBox.className = 'p-2 rounded-lg bg-red-50 border border-red-300 text-red-900';
+          strBadge.className = 'px-3 py-1 rounded-full text-xs font-bold bg-red-500/30 text-red-100 border border-red-400/50 self-start sm:self-auto';
+          strBadge.textContent = 'Cảnh báo vượt áp V_max!';
+          strAlert.className = 'text-xs font-semibold text-red-800 bg-red-50 border border-red-200 rounded-lg px-3 py-2';
+          strAlert.textContent = `✕ NGUY HIỂM: V_oc chuỗi = ${fmt(strVoc, 2)} V vượt ngưỡng chịu đựng tối đa ${invVmax} V của Inverter! Hãy giảm số tấm/chuỗi xuống ≤ ${safePanelsPerStr} tấm.`;
+        } else if (strVoc > safeVoltLimit) {
+          vocBox.className = 'p-2 rounded-lg bg-amber-50 border border-amber-300 text-amber-900';
+          strBadge.className = 'px-3 py-1 rounded-full text-xs font-bold bg-amber-500/30 text-amber-100 border border-amber-400/50 self-start sm:self-auto';
+          strBadge.textContent = 'Sát ngưỡng an toàn';
+          strAlert.className = 'text-xs font-semibold text-amber-900 bg-amber-50 border border-amber-200 rounded-lg px-3 py-2';
+          strAlert.textContent = `⚠ Lưu ý: V_oc chuỗi = ${fmt(strVoc, 2)} V nằm sát ngưỡng an toàn (${fmt(safeVoltLimit, 0)} V). Nếu khu vực có nhiệt độ thấp nên bớt 1 tấm/chuỗi.`;
+        } else {
+          vocBox.className = 'p-2 rounded-lg bg-emerald-50 border border-emerald-300 text-emerald-900';
+          strBadge.className = 'px-3 py-1 rounded-full text-xs font-bold bg-emerald-500/20 text-emerald-200 border border-emerald-400/30 self-start sm:self-auto';
+          strBadge.textContent = 'An toàn điện áp chuỗi';
+          strAlert.className = 'text-xs font-medium text-emerald-800 bg-emerald-50 border border-emerald-200 rounded-lg px-3 py-2';
+          const diffNote = totalConfiguredPanels !== numPanels
+            ? ` (Lưu ý: ${strCount}×${panelsPerStr} = ${totalConfiguredPanels} tấm vs ${numPanels} tấm tính toán)`
+            : ` (Khớp đủ ${numPanels} tấm)`;
+          strAlert.textContent = `✓ Cấu hình ${strCount} chuỗi × ${panelsPerStr} tấm${diffNote}: V_oc = ${fmt(strVoc, 2)} V an toàn (< ${fmt(safeVoltLimit, 0)} V).`;
+        }
+
+        document.getElementById('m3-f-panels').textContent = `(${fmt(chosenInvKw * 1000, 0)} × ${dcAcRatio.toFixed(2)}) / ${panelWp} = ${fmt((chosenInvKw * 1000 * dcAcRatio) / panelWp, 2)} → ${numPanels} tấm`;
+        document.getElementById('m3-f-kwp').textContent = `${numPanels} × ${panelWp} Wp = ${fmt(actualPvKwp, 2)} kWp`;
+        document.getElementById('m3-f-area').textContent = `(${(panelL / 1000).toFixed(3)} × ${(panelW / 1000).toFixed(3)}) × ${numPanels} = ${fmt(totalArea, 2)} m²`;
+        document.getElementById('m3-f-maxstr').textContent = `${invVmax} / ${voc} = ${fmt(maxPanelsPerStrRaw, 2)} → tối đa ${maxPanelsPerStr} tấm`;
+
+        // --- MODULE 4: Battery Storage & C-rate ---
+        const needKwh = Math.max(0, parseFloat(document.getElementById('m4-need-kwh').value) || 0);
+        const dodPct = Math.min(100, Math.max(10, parseFloat(document.getElementById('m4-dod').value) || 90));
+        const dod = dodPct / 100;
+        const batVolt = Math.max(1, parseFloat(document.getElementById('m4-volt').value) || 51.2);
+        const batImax = Math.max(1, parseFloat(document.getElementById('m4-imax').value) || 200);
+        const batAh = Math.max(1, parseFloat(document.getElementById('m4-ah').value) || 345);
+
+        const reqBatKwh = needKwh / dod;
+        const maxDisKw = (batVolt * batImax) / 1000;
+        const cRate = batImax / batAh;
+        const disMinutes = cRate > 0 ? Math.round(60 / cRate) : 0;
+
+        document.getElementById('m4-res-kwh').textContent = fmt(reqBatKwh, 2);
+        document.getElementById('m4-res-pmax').textContent = fmt(maxDisKw, 2);
+        document.getElementById('m4-res-crate').textContent = `${fmt(cRate, 2)}C`;
+        document.getElementById('m4-res-ctime').textContent = `~${disMinutes} phút`;
+
+        document.getElementById('m4-f-cap').textContent = `${fmt(needKwh, 2)} / ${dod.toFixed(2)} = ${fmt(reqBatKwh, 2)} kWh`;
+        document.getElementById('m4-f-pmax').textContent = `${batVolt} × ${batImax} / 1000 = ${fmt(maxDisKw, 2)} kW`;
+        document.getElementById('m4-f-crate').textContent = `${batImax} / ${batAh} = ${fmt(cRate, 2)}C`;
+
+        // Suggest Growatt & FoxESS Battery Packs
+        const gAlp5Qty = Math.max(1, Math.ceil(reqBatKwh / 5.12));
+        const gAlp18Qty = Math.max(1, Math.ceil(reqBatKwh / 17.6));
+        const fEp6Qty = Math.max(1, Math.ceil(reqBatKwh / 5.76));
+        const fEp12Qty = Math.max(1, Math.ceil(reqBatKwh / 11.52));
+
+        document.getElementById('m4-module-suggestions').innerHTML = `
+          <div class="p-2.5 rounded-lg bg-white border border-indigo-200/80">
+            <div class="font-bold text-emerald-700">Growatt (Áp thấp 51.2V)</div>
+            <div class="text-slate-700 mt-0.5">• <strong>${gAlp5Qty} × ALP 5.0L</strong> = ${fmt(gAlp5Qty * 5.12, 2)} kWh</div>
+            <div class="text-slate-700">• <strong>${gAlp18Qty} × ALP 18.0L-B1</strong> = ${fmt(gAlp18Qty * 17.6, 2)} kWh</div>
+          </div>
+          <div class="p-2.5 rounded-lg bg-white border border-indigo-200/80">
+            <div class="font-bold text-blue-700">FoxESS (Pin lưu trữ HV)</div>
+            <div class="text-slate-700 mt-0.5">• <strong>${fEp6Qty} × EP6</strong> = ${fmt(fEp6Qty * 5.76, 2)} kWh</div>
+            <div class="text-slate-700">• <strong>${fEp12Qty} × EP12</strong> = ${fmt(fEp12Qty * 11.52, 2)} kWh</div>
+          </div>
+        `;
+
+        // Sync Module 3 -> Module 5
+        if (autoSync && (source === '' || source.startsWith('m1') || source.startsWith('m2') || source.startsWith('m3') || source === 'loads-push' || source === 'sys-type')) {
+          document.getElementById('m5-pv-kwp').value = actualPvKwp.toFixed(2);
+        }
+
+        // --- MODULE 5: System Energy Yield ---
+        const m5PvKwp = Math.max(0, parseFloat(document.getElementById('m5-pv-kwp').value) || actualPvKwp);
+        const m5SunH = Math.max(0.5, parseFloat(document.getElementById('m5-sun-hours').value) || 4);
+        const m5EffPct = Math.min(100, Math.max(10, parseFloat(document.getElementById('m5-eff').value) || 90));
+        const m5Eff = m5EffPct / 100;
+
+        const genDay = m5PvKwp * m5SunH * m5Eff;
+        const genMonth = genDay * 30;
+        const genYear = genDay * 365;
+        const coveragePct = aNgay > 0 ? (genDay / aNgay) * 100 : 0;
+
+        document.getElementById('m5-res-day').textContent = fmt(genDay, 2);
+        document.getElementById('m5-res-month').textContent = fmt(genMonth, 0);
+        document.getElementById('m5-res-year').textContent = fmt(genYear, 0);
+        document.getElementById('m5-f-gen').textContent = `${fmt(m5PvKwp, 2)} × ${fmt(m5SunH, 1)} × ${m5Eff.toFixed(2)} = ${fmt(genDay, 2)} kWh/ngày`;
+        document.getElementById('m5-f-coverage').textContent = `→ Đáp ứng ${fmt(coveragePct, 1)}% tổng nhu cầu tiêu thụ ngày (${fmt(aNgay, 2)} kWh/ngày).`;
+
+        updateChart(aDay, aNight, genDay, state.sysType === 'hybrid' ? reqBatKwh : 0);
+
+        // --- MODULE 6: Protection & Cable Tray ---
+        const iInv = Math.max(0.5, parseFloat(document.getElementById('m6-i-inv').value) || 45.5);
+        const dcLen = Math.max(1, parseFloat(document.getElementById('m6-dc-len').value) || 35);
+        const trayArea = Math.max(1, parseFloat(document.getElementById('m6-tray-area').value) || 2400);
+        const wireArea = Math.max(0, parseFloat(document.getElementById('m6-wire-area').value) || 600);
+
+        const iCbCalc = 1.25 * iInv;
+        const stdCb = suggestStandardCB(iCbCalc);
+        const recWireMm2 = dcLen > 100 ? '6 mm²' : '4 mm²';
+        const recSpdVdc = invVmax <= 600 ? '600Vdc' : '1000Vdc';
+        const fillPct = (wireArea / trayArea) * 100;
+
+        document.getElementById('m6-res-cb').textContent = `${stdCb}A`;
+        document.getElementById('m6-res-cb-calc').textContent = `Tính toán: ${fmt(iCbCalc, 2)} A`;
+        document.getElementById('m6-res-wire').textContent = `${recWireMm2} • ${recSpdVdc}`;
+        document.getElementById('m6-res-spd-note').textContent = `V_oc chuỗi ${fmt(strVoc, 1)}V < ${recSpdVdc}`;
+        document.getElementById('m6-res-tray-pct').textContent = `${fmt(fillPct, 1)}% (${fmt(wireArea, 0)} / ${fmt(trayArea, 0)} mm²)`;
+
+        document.getElementById('m6-f-cb').textContent = `1.25 × ${fmt(iInv, 1)} = ${fmt(iCbCalc, 2)} A → Chọn CB ${stdCb}A`;
+        document.getElementById('m6-f-tray').textContent = `(${fmt(wireArea, 0)} / ${fmt(trayArea, 0)}) × 100% = ${fmt(fillPct, 1)}%`;
+
+        const trayCard = document.getElementById('m6-tray-card');
+        const trayBadge = document.getElementById('m6-tray-badge');
+        const kpiProtStatus = document.getElementById('kpi-prot-status');
+        if (fillPct >= 40) {
+          trayCard.className = 'col-span-2 p-3 rounded-xl bg-red-50 border border-red-300 flex items-center justify-between text-red-950';
+          trayBadge.className = 'px-2.5 py-1 rounded-lg text-xs font-bold bg-red-600 text-white';
+          trayBadge.textContent = 'Vượt 40% - Cần tăng cỡ máng!';
+          kpiProtStatus.textContent = '⚠ Máng cáp ≥ 40%';
+          kpiProtStatus.className = 'text-[11px] text-red-600 font-bold';
+        } else {
+          trayCard.className = 'col-span-2 p-3 rounded-xl bg-emerald-50 border border-emerald-200 flex items-center justify-between text-emerald-950';
+          trayBadge.className = 'px-2.5 py-1 rounded-lg text-xs font-bold bg-emerald-600 text-white';
+          trayBadge.textContent = 'Đạt chuẩn (< 40%)';
+          kpiProtStatus.textContent = 'Đạt chuẩn an toàn';
+          kpiProtStatus.className = 'text-[11px] text-emerald-600 font-semibold';
+        }
+
+        // --- UPDATE STICKY TOP KPI STRIP ---
+        document.getElementById('kpi-daily-kwh').textContent = `${fmt(aNgay, 2)} kWh`;
+        document.getElementById('kpi-day-night').textContent = `Ngày ${fmt(aDay, 1)} | Đêm ${fmt(aNight, 1)}`;
+
+        document.getElementById('kpi-inv-kw').textContent = `${fmt(chosenInvKw, chosenInvKw % 1 === 0 ? 0 : 1)} kW`;
+        document.getElementById('kpi-inv-type').textContent = `${state.sysType === 'hybrid' ? 'Hybrid' : 'Hòa lưới'} • Tính ${fmt(pInvCalc, 2)} kW`;
+
+        document.getElementById('kpi-pv-kwp').textContent = `${fmt(actualPvKwp, 2)} kWp`;
+        document.getElementById('kpi-pv-detail').textContent = `${numPanels} tấm ${panelWp}W • ~${fmt(totalArea, 1)} m²`;
+
+        if (state.sysType === 'hybrid') {
+          document.getElementById('kpi-bat-kwh').textContent = `${fmt(reqBatKwh, 2)} kWh`;
+          document.getElementById('kpi-bat-detail').textContent = `DoD ${dodPct}% • Xả max ${fmt(maxDisKw, 2)} kW`;
+        } else {
+          document.getElementById('kpi-bat-kwh').textContent = 'Không dùng Pin';
+          document.getElementById('kpi-bat-detail').textContent = 'Hệ Hòa lưới (On-grid)';
+        }
+
+        document.getElementById('kpi-gen-kwh').textContent = `${fmt(genDay, 2)} kWh/ngày`;
+        document.getElementById('kpi-gen-month').textContent = `~${fmt(genMonth, 0)} kWh/tháng`;
+
+        document.getElementById('kpi-prot').textContent = `CB ${stdCb}A • ${fmt(fillPct, 1)}%`;
+      }
+
+      // Switch System Type (Hybrid vs On-grid)
+      function setSystemType(type, triggerRecalc = true) {
+        state.sysType = type;
+        document.querySelectorAll('.sys-type-btn').forEach(btn => {
+          const active = btn.dataset.sysType === type;
+          btn.className = `sys-type-btn px-3 py-1 rounded-lg text-xs transition cursor-pointer ${
+            active ? 'font-bold bg-emerald-500 text-white shadow' : 'font-semibold text-slate-200 hover:text-white'
+          }`;
+        });
+
+        const backupWrap = document.getElementById('m2-backup-wrap');
+        const energyHint = document.getElementById('m2-energy-hint');
+        if (type === 'ongrid') {
+          backupWrap.classList.add('opacity-40', 'pointer-events-none');
+          energyHint.textContent = 'Hòa lưới: dùng điện ban ngày';
+        } else {
+          backupWrap.classList.remove('opacity-40', 'pointer-events-none');
+          energyHint.textContent = 'Hybrid: dùng tổng A_ngày';
+        }
+
+        if (triggerRecalc) recalculateAll('sys-type');
+      }
+
+      // View Mode Switcher ('all' vs 'tabs')
+      function setViewMode(mode) {
+        state.viewMode = mode;
+        document.querySelectorAll('.view-mode-btn').forEach(btn => {
+          const active = btn.dataset.viewMode === mode;
+          btn.className = `view-mode-btn px-3 py-1.5 rounded-lg text-xs transition cursor-pointer ${
+            active ? 'font-bold bg-emerald-500 text-white shadow' : 'font-semibold text-slate-300 hover:text-white'
+          }`;
+        });
+
+        const cards = document.querySelectorAll('.module-card');
+        if (mode === 'all') {
+          cards.forEach(c => c.classList.remove('hidden'));
+        } else {
+          cards.forEach(c => {
+            if (c.id === state.activeTab) c.classList.remove('hidden');
+            else c.classList.add('hidden');
+          });
+        }
+        highlightNavTab(state.activeTab);
+      }
+
+      function highlightNavTab(targetId) {
+        document.querySelectorAll('.mod-nav-btn').forEach(btn => {
+          const active = btn.dataset.target === targetId;
+          btn.className = `mod-nav-btn shrink-0 px-2.5 py-1.5 rounded-lg text-xs font-semibold transition cursor-pointer ${
+            active
+              ? 'bg-white/20 text-white border border-white/30'
+              : 'bg-white/5 hover:bg-white/15 text-slate-200 border border-white/10'
+          }`;
+        });
+      }
+
+      // Copy Summary for Zalo
+      function copyZaloSummary() {
+        const customer = document.getElementById('meta-customer').value.trim();
+        const brand = document.getElementById('meta-brand').value;
+        const phase = document.getElementById('meta-phase').value;
+
+        const aNgay = document.getElementById('m1-res-total').textContent;
+        const aDay = document.getElementById('m1-res-day').textContent;
+        const aNight = document.getElementById('m1-res-night').textContent;
+
+        const invKw = document.getElementById('m3-inv-kw').value;
+        const sysLabel = state.sysType === 'hybrid' ? 'Hybrid (Lưu trữ)' : 'Hòa lưới (On-grid)';
+
+        const numPanels = document.getElementById('m3-res-panels').textContent;
+        const panelWp = document.getElementById('m3-panel-wp').value;
+        const pvKwp = document.getElementById('m3-res-actual-kwp').textContent;
+        const roofArea = document.getElementById('m3-res-area').textContent;
+        const strCount = document.getElementById('m3-str-count').value;
+        const panelsPerStr = document.getElementById('m3-panels-per-str').value;
+        const strVoc = document.getElementById('m3-str-voc').textContent;
+
+        const batKwh = document.getElementById('m4-res-kwh').textContent;
+        const dod = document.getElementById('m4-dod').value;
+        const batPmax = document.getElementById('m4-res-pmax').textContent;
+
+        const genDay = document.getElementById('m5-res-day').textContent;
+        const genMonth = document.getElementById('m5-res-month').textContent;
+        const stdCb = document.getElementById('m6-res-cb').textContent;
+        const wireSpec = document.getElementById('m6-res-wire').textContent;
+
+        const lines = [
+          `☀️ ĐỀ XUẤT CẤU HÌNH HỆ THỐNG ĐIỆN MẶT TRỜI (${brand.toUpperCase()})`,
+          customer ? `👤 Khách hàng / Dự án: ${customer}` : null,
+          `⚡ Hệ điện: ${phase} | Giải pháp: ${sysLabel}`,
+          `----------------------------------`,
+          `1️⃣ Nhu cầu tiêu thụ: ~${aNgay} kWh/ngày (Ngày: ${aDay} kWh | Đêm: ${aNight} kWh)`,
+          `2️⃣ Inverter đề xuất: ${invKw} kW (${brand})`,
+          `3️⃣ Giàn pin mặt trời: ${pvKwp} (${numPanels} × ${panelWp}Wp)`,
+          `   • Diện tích mái tối thiểu: ~${roofArea}`,
+          `   • Cấu hình chuỗi: ${strCount} string × ${panelsPerStr} tấm (V_oc = ${strVoc})`,
+          state.sysType === 'hybrid'
+            ? `4️⃣ Pin lưu trữ (Battery): ~${batKwh} kWh (DoD ${dod}%, công suất xả max ${batPmax} kW)`
+            : `4️⃣ Pin lưu trữ: Không sử dụng (Hệ hòa lưới)`,
+          `5️⃣ Sản lượng dự kiến: ~${genDay} kWh/ngày (~${genMonth} kWh/tháng)`,
+          `6️⃣ Thiết bị bảo vệ gợi ý: CB AC ${stdCb} | Cáp & SPD DC: ${wireSpec}`,
+          `----------------------------------`,
+          `✅ Hàng chính hãng ${brand} đầy đủ CO/CQ & bảo hành tiêu chuẩn. Anh/chị xem qua cấu hình này để bên em lên báo giá chi tiết nhé!`
+        ].filter(Boolean);
+
+        const text = lines.join('\n');
+
+        // Fallback-safe clipboard copy using document.execCommand('copy')
+        const textarea = document.createElement('textarea');
+        textarea.value = text;
+        textarea.style.position = 'fixed';
+        textarea.style.opacity = '0';
+        document.body.appendChild(textarea);
+        textarea.select();
+        try {
+          document.execCommand('copy');
+          showToast('Đã copy tóm tắt cấu hình chuẩn Zalo vào bộ nhớ tạm!');
+        } catch (err) {
+          showToast('Không thể tự động copy, vui lòng thử lại.', 'error');
+        }
+        document.body.removeChild(textarea);
+      }
+
+      // Load Standard Textbook Example (Growatt Slides Page 6, 8, 11, 14, 16, 19, 20, 23)
+      function loadTextbookExample() {
+        document.getElementById('meta-customer').value = 'Ví dụ chuẩn tài liệu Growatt (Củ Chi)';
+        document.getElementById('meta-brand').value = 'Growatt';
+        document.getElementById('meta-phase').value = '1 pha (220V)';
+        document.getElementById('auto-sync-toggle').checked = true;
+
+        // Module 1: 1300 kWh / 30 days = 43.33 kWh, 70% day / 30% night
+        document.getElementById('m1-a-thang').value = 1300;
+        document.getElementById('m1-n-slider').value = 30;
+        document.getElementById('m1-day-pct').value = 70;
+        state.loads = JSON.parse(JSON.stringify(DEFAULT_LOAD_ROWS));
+        renderLoadsTable();
+
+        // Module 2: Hybrid, 4h sun, 10kW
+        setSystemType('hybrid', false);
+        document.getElementById('m2-energy-kwh').value = 43.33;
+        document.getElementById('m2-sun-hours').value = 4;
+        document.getElementById('m2-backup-kw').value = 6;
+
+        // Module 3: 10kW, DC/AC 1.1, JA 620W (2382x1134), Voc 48.5, Vmp 40.21, Imp 15.42, 600V, 2 MPPT -> 18 panels (2x9)
+        document.getElementById('m3-inv-kw').value = 10;
+        document.getElementById('m3-dcac').value = 1.1;
+        document.getElementById('m3-panel-wp').value = 620;
+        document.getElementById('m3-panel-l').value = 2382;
+        document.getElementById('m3-panel-w').value = 1134;
+        document.getElementById('m3-voc').value = 48.5;
+        document.getElementById('m3-vmp').value = 40.21;
+        document.getElementById('m3-imp').value = 15.42;
+        document.getElementById('m3-inv-vmax').value = '600';
+        document.getElementById('m3-mppt-count').value = 2;
+        state.userEditedString = false;
+
+        // Module 4: 13 kWh night, DoD 90% -> 14.44 kWh; ALP 18.0L-B1 (51.2V, 200A, 345Ah)
+        document.getElementById('m4-need-kwh').value = 13;
+        document.getElementById('m4-dod').value = 90;
+        document.getElementById('m4-volt').value = 51.2;
+        document.getElementById('m4-imax').value = 200;
+        document.getElementById('m4-ah').value = 345;
+        document.getElementById('m4-preset-bat').value = 'growatt_alp18';
+
+        // Module 5: 11.16 kWp, 4h sun, 90% eff -> 40.18 kWh/day
+        document.getElementById('m5-pv-kwp').value = 11.16;
+        document.getElementById('m5-sun-hours').value = 4;
+        document.getElementById('m5-eff').value = 90;
+
+        // Module 6: 45.5A -> CB 63A, 35m DC, 25% tray fill
+        document.getElementById('m6-i-inv').value = 45.5;
+        document.getElementById('m6-dc-len').value = 35;
+        document.getElementById('m6-isc').value = 16.13;
+        document.getElementById('m6-tray-area').value = 2400;
+        document.getElementById('m6-wire-area').value = 600;
+
+        recalculateAll('preset-example');
+        showToast('Đã nạp đầy đủ số liệu ví dụ chuẩn từ tài liệu đào tạo Growatt!');
+      }
+
+      // Reset to clean baseline
+      function resetAllInputs() {
+        document.getElementById('meta-customer').value = '';
+        document.getElementById('m1-a-thang').value = 1000;
+        document.getElementById('m1-n-slider').value = 30;
+        document.getElementById('m1-day-pct').value = 60;
+        setSystemType('hybrid', false);
+        document.getElementById('m2-sun-hours').value = 4;
+        document.getElementById('m2-backup-kw').value = 5;
+        document.getElementById('m3-dcac').value = 1.1;
+        document.getElementById('m3-panel-wp').value = 620;
+        document.getElementById('m3-panel-l').value = 2382;
+        document.getElementById('m3-panel-w').value = 1134;
+        document.getElementById('m3-voc').value = 48.5;
+        document.getElementById('m3-vmp').value = 40.21;
+        document.getElementById('m3-imp').value = 15.42;
+        document.getElementById('m3-inv-vmax').value = '600';
+        document.getElementById('m3-mppt-count').value = 2;
+        state.userEditedString = false;
+        document.getElementById('m4-dod').value = 90;
+        document.getElementById('m4-volt').value = 51.2;
+        document.getElementById('m4-imax').value = 100;
+        document.getElementById('m4-ah').value = 200;
+        document.getElementById('m5-sun-hours').value = 4;
+        document.getElementById('m5-eff').value = 80;
+        document.getElementById('m6-i-inv').value = 36.4;
+        document.getElementById('m6-dc-len').value = 30;
+        document.getElementById('m6-tray-area').value = 2400;
+        document.getElementById('m6-wire-area').value = 500;
+
+        recalculateAll('');
+        showToast('Đã đặt lại thông số về mặc định.');
+      }
+
+      // Bind Event Listeners
+      function bindEvents() {
+        // Header action buttons
+        document.getElementById('btn-load-example').addEventListener('click', loadTextbookExample);
+        document.getElementById('btn-reset-all').addEventListener('click', resetAllInputs);
+        document.getElementById('btn-copy-zalo').addEventListener('click', copyZaloSummary);
+
+        // View mode toggle
+        document.querySelectorAll('.view-mode-btn').forEach(btn => {
+          btn.addEventListener('click', () => setViewMode(btn.dataset.viewMode));
+        });
+
+        // Module navigation pills
+        document.querySelectorAll('.mod-nav-btn').forEach(btn => {
+          btn.addEventListener('click', () => {
+            const targetId = btn.dataset.target;
+            state.activeTab = targetId;
+            highlightNavTab(targetId);
+            if (state.viewMode === 'tabs') {
+              setViewMode('tabs');
+              window.scrollTo({ top: 0, behavior: 'smooth' });
+            } else {
+              const el = document.getElementById(targetId);
+              if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+            }
+          });
+        });
+
+        // Module 1 sub-tabs
+        document.querySelectorAll('.m1-tab-btn').forEach(btn => {
+          btn.addEventListener('click', () => {
+            const tab = btn.dataset.m1Tab;
+            state.m1Method = tab;
+            document.querySelectorAll('.m1-tab-btn').forEach(b => {
+              const active = b.dataset.m1Tab === tab;
+              b.className = `m1-tab-btn px-3 py-1 rounded-lg text-xs cursor-pointer ${
+                active ? 'font-bold bg-white text-slate-900 shadow' : 'font-semibold text-slate-200 hover:text-white'
+              }`;
+            });
+            document.getElementById('m1-panel-bill').classList.toggle('hidden', tab !== 'bill');
+            document.getElementById('m1-panel-loads').classList.toggle('hidden', tab !== 'loads');
+          });
+        });
+
+        // Module 1 inputs & presets
+        ['m1-a-thang', 'm1-n-slider', 'm1-day-pct'].forEach(id => {
+          document.getElementById(id).addEventListener('input', () => recalculateAll('m1'));
+        });
+        document.querySelectorAll('.preset-bill').forEach(btn => {
+          btn.addEventListener('click', () => {
+            document.getElementById('m1-a-thang').value = btn.dataset.kwh;
+            recalculateAll('m1');
+          });
+        });
+        document.querySelectorAll('.preset-ratio').forEach(btn => {
+          btn.addEventListener('click', () => {
+            document.getElementById('m1-day-pct').value = btn.dataset.day;
+            recalculateAll('m1');
+          });
+        });
+
+        // Module 1 Cách 2 load table buttons
+        document.getElementById('btn-add-load-row').addEventListener('click', () => {
+          state.loads.push({ name: 'Thiết bị mới', watt: 100, dayQty: 1, dayHours: 2, nightQty: 1, nightHours: 2 });
+          renderLoadsTable();
+        });
+        document.getElementById('btn-push-loads-to-system').addEventListener('click', () => {
+          updateLoadsSummary(true);
+        });
+
+        // Module 2 inputs & presets
+        document.querySelectorAll('.sys-type-btn').forEach(btn => {
+          btn.addEventListener('click', () => setSystemType(btn.dataset.sysType, true));
+        });
+        ['m2-energy-kwh', 'm2-sun-hours', 'm2-backup-kw'].forEach(id => {
+          document.getElementById(id).addEventListener('input', () => recalculateAll('m2'));
+        });
+        document.querySelectorAll('.preset-sun-m2').forEach(btn => {
+          btn.addEventListener('click', () => {
+            document.getElementById('m2-sun-hours').value = btn.dataset.h;
+            recalculateAll('m2');
+          });
+        });
+
+        // Module 3 inputs & presets
+        ['m3-inv-kw', 'm3-dcac', 'm3-panel-wp', 'm3-panel-l', 'm3-panel-w', 'm3-voc', 'm3-vmp', 'm3-imp', 'm3-inv-vmax', 'm3-mppt-count'].forEach(id => {
+          document.getElementById(id).addEventListener('input', () => recalculateAll('m3'));
+        });
+        ['m3-str-count', 'm3-panels-per-str'].forEach(id => {
+          document.getElementById(id).addEventListener('input', () => {
+            state.userEditedString = true;
+            recalculateAll('m3-str');
+          });
+        });
+        document.getElementById('btn-auto-string').addEventListener('click', () => {
+          state.userEditedString = false;
+          recalculateAll('auto-string');
+          showToast('Đã tự động chia lại số chuỗi tối ưu theo điện áp V_max!');
+        });
+        document.querySelectorAll('.preset-panel').forEach(btn => {
+          btn.addEventListener('click', () => {
+            document.getElementById('m3-panel-wp').value = btn.dataset.wp;
+            document.getElementById('m3-panel-l').value = btn.dataset.l;
+            document.getElementById('m3-panel-w').value = btn.dataset.w;
+            document.getElementById('m3-voc').value = btn.dataset.voc;
+            document.getElementById('m3-vmp').value = btn.dataset.vmp;
+            document.getElementById('m3-imp').value = btn.dataset.imp;
+            state.userEditedString = false;
+            recalculateAll('m3');
+          });
+        });
+
+        // Module 4 inputs & presets
+        ['m4-need-kwh', 'm4-dod', 'm4-volt', 'm4-imax', 'm4-ah'].forEach(id => {
+          document.getElementById(id).addEventListener('input', () => recalculateAll('m4'));
+        });
+        document.querySelectorAll('.preset-dod').forEach(btn => {
+          btn.addEventListener('click', () => {
+            document.getElementById('m4-dod').value = btn.dataset.dod;
+            recalculateAll('m4');
+          });
+        });
+        document.getElementById('m4-preset-bat').addEventListener('change', (e) => {
+          const val = e.target.value;
+          if (val === 'growatt_alp18') {
+            document.getElementById('m4-volt').value = 51.2;
+            document.getElementById('m4-imax').value = 200;
+            document.getElementById('m4-ah').value = 345;
+            document.getElementById('m4-dod').value = 100;
+          } else if (val === 'growatt_alp5') {
+            document.getElementById('m4-volt').value = 51.2;
+            document.getElementById('m4-imax').value = 100;
+            document.getElementById('m4-ah').value = 100;
+            document.getElementById('m4-dod').value = 90;
+          } else if (val === 'fox_ep6') {
+            document.getElementById('m4-volt').value = 115.2;
+            document.getElementById('m4-imax').value = 50;
+            document.getElementById('m4-ah').value = 50;
+            document.getElementById('m4-dod').value = 90;
+          } else if (val === 'fox_ep12') {
+            document.getElementById('m4-volt').value = 230.4;
+            document.getElementById('m4-imax').value = 50;
+            document.getElementById('m4-ah').value = 50;
+            document.getElementById('m4-dod').value = 90;
+          }
+          recalculateAll('m4');
+        });
+
+        // Module 5 inputs & presets
+        ['m5-pv-kwp', 'm5-sun-hours', 'm5-eff'].forEach(id => {
+          document.getElementById(id).addEventListener('input', () => recalculateAll('m5'));
+        });
+        document.querySelectorAll('.preset-region').forEach(btn => {
+          btn.addEventListener('click', () => {
+            document.getElementById('m5-sun-hours').value = btn.dataset.h;
+            document.getElementById('m5-eff').value = btn.dataset.eff;
+            recalculateAll('m5');
+          });
+        });
+
+        // Module 6 inputs & sync button
+        ['m6-i-inv', 'm6-dc-len', 'm6-isc', 'm6-tray-area', 'm6-wire-area'].forEach(id => {
+          document.getElementById(id).addEventListener('input', () => recalculateAll('m6'));
+        });
+        document.getElementById('btn-sync-iinv').addEventListener('click', () => {
+          const invKw = parseFloat(document.getElementById('m3-inv-kw').value) || 10;
+          const phase = document.getElementById('meta-phase').value;
+          const estCurrent = phase.includes('3 pha')
+            ? (invKw * 1000) / (Math.sqrt(3) * 380)
+            : (invKw * 1000) / 220;
+          document.getElementById('m6-i-inv').value = estCurrent.toFixed(1);
+          document.getElementById('m6-isc').value = document.getElementById('m3-imp').value;
+          recalculateAll('m6');
+          showToast(`Đã ước tính dòng I_inv = ${estCurrent.toFixed(1)} A theo Inverter ${invKw} kW (${phase}).`);
+        });
+      }
+
+      // Initialize App on Load
+      window.addEventListener('DOMContentLoaded', () => {
+        renderLoadsTable();
+        bindEvents();
+        recalculateAll('preset-example');
+      });
+    })();
+  </script>
+</body>
+</html>
